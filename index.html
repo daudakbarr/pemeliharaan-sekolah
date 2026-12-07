@@ -712,12 +712,23 @@
   </div>
 
   <!-- Modal Preview Foto -->
-  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/85 flex items-center justify-center p-4">
     <div class="relative max-w-2xl w-full">
-      <button id="btn-close-photo-modal" type="button" class="absolute -top-10 right-0 text-white hover:text-slate-200 flex items-center gap-1 text-sm font-medium">
-        <i data-lucide="x" class="w-5 h-5"></i> Tutup
-      </button>
-      <img id="photo-modal-img" src="" alt="Foto kondisi kerusakan" class="w-full max-h-[80vh] object-contain rounded-xl bg-black" />
+      <div class="flex items-center justify-between mb-2 text-white">
+        <span id="photo-modal-counter" class="text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full">1 / 1</span>
+        <button id="btn-close-photo-modal" type="button" class="text-white hover:text-slate-200 flex items-center gap-1 text-sm font-medium">
+          <i data-lucide="x" class="w-5 h-5"></i> Tutup
+        </button>
+      </div>
+      <div class="relative flex items-center justify-center">
+        <button id="btn-photo-prev" type="button" class="hidden absolute left-2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center shadow-lg transition" title="Foto Sebelumnya">
+          <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <img id="photo-modal-img" src="" alt="Foto kondisi kerusakan" class="w-full max-h-[80vh] object-contain rounded-xl bg-black" />
+        <button id="btn-photo-next" type="button" class="hidden absolute right-2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center shadow-lg transition" title="Foto Berikutnya">
+          <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1028,6 +1039,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         document.getElementById('id-app-password').value = identity.appPassword !== undefined ? identity.appPassword : 'sarpras6';
       }
       let currentPhotos = [];
+      let modalPhotos = [];
+      let modalPhotoIdx = 0;
 
       function parsePhotos(raw) {
         if (!raw) return [];
@@ -1264,7 +1277,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             <article class="print-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-slate-300 transition">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 ${photos.length ? `
-                  <div class="shrink-0 flex flex-wrap gap-1.5 max-w-[220px]">
+                  <div class="shrink-0 ${photos.length === 1 ? 'flex' : 'grid grid-cols-3 gap-1.5 w-[204px]'}">
                     ${photos.map((src, idx) => `
                       <button type="button" data-action="view-photo" data-id="${escapeHtml(rec.id)}" data-photo-idx="${idx}" class="rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:opacity-90 transition" title="Klik untuk perbesar foto">
                         <img src="${src}" alt="Foto ${idx + 1}" class="${photos.length === 1 ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-16 h-16'} object-cover bg-slate-100" />
@@ -1785,8 +1798,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         } else if (action === 'view-photo') {
           const photos = parsePhotos(rec.photo);
           const idx = parseInt(btn.getAttribute('data-photo-idx') || '0', 10);
-          if (photos[idx]) {
-            document.getElementById('photo-modal-img').src = photos[idx];
+          if (photos.length) {
+            modalPhotos = photos;
+            modalPhotoIdx = (idx >= 0 && idx < photos.length) ? idx : 0;
+            renderPhotoModal();
             document.getElementById('photo-modal').classList.remove('hidden');
           }
         }
@@ -1863,9 +1878,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       document.getElementById('input-photo').addEventListener('change', (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        const remaining = 5 - currentPhotos.length;
+        const remaining = 6 - currentPhotos.length;
         if (remaining <= 0) {
-          showToast('Maksimal 5 foto per catatan agar tetap ringan', true);
+          showToast('Maksimal 6 foto per catatan agar tetap ringan', true);
           e.target.value = '';
           return;
         }
@@ -2072,9 +2087,50 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         closeConfirm();
       });
 
-      // Photo Modal close
+      // Photo Modal render, Prev/Next & close
+      function renderPhotoModal() {
+        if (!modalPhotos.length) return;
+        document.getElementById('photo-modal-img').src = modalPhotos[modalPhotoIdx];
+        document.getElementById('photo-modal-counter').textContent = `${modalPhotoIdx + 1} / ${modalPhotos.length}`;
+        const prevBtn = document.getElementById('btn-photo-prev');
+        const nextBtn = document.getElementById('btn-photo-next');
+        if (modalPhotos.length > 1) {
+          prevBtn.classList.remove('hidden');
+          nextBtn.classList.remove('hidden');
+        } else {
+          prevBtn.classList.add('hidden');
+          nextBtn.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btn-photo-prev').addEventListener('click', () => {
+        if (modalPhotos.length <= 1) return;
+        modalPhotoIdx = (modalPhotoIdx - 1 + modalPhotos.length) % modalPhotos.length;
+        renderPhotoModal();
+      });
+
+      document.getElementById('btn-photo-next').addEventListener('click', () => {
+        if (modalPhotos.length <= 1) return;
+        modalPhotoIdx = (modalPhotoIdx + 1) % modalPhotos.length;
+        renderPhotoModal();
+      });
+
       document.getElementById('btn-close-photo-modal').addEventListener('click', () => {
         document.getElementById('photo-modal').classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('photo-modal');
+        if (modal.classList.contains('hidden')) return;
+        if (e.key === 'ArrowLeft' && modalPhotos.length > 1) {
+          modalPhotoIdx = (modalPhotoIdx - 1 + modalPhotos.length) % modalPhotos.length;
+          renderPhotoModal();
+        } else if (e.key === 'ArrowRight' && modalPhotos.length > 1) {
+          modalPhotoIdx = (modalPhotoIdx + 1) % modalPhotos.length;
+          renderPhotoModal();
+        } else if (e.key === 'Escape') {
+          modal.classList.add('hidden');
+        }
       });
 
       // Export & Print
