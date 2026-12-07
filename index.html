@@ -17,7 +17,15 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
+    @page {
+      size: 330mm 215mm;
+      margin: 12mm;
+    }
     @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
       .no-print {
         display: none !important;
       }
@@ -149,7 +157,7 @@
   </header>
 
   <!-- Dedicated Formal Print Report (Hanya muncul saat dicetak) -->
-  <section id="print-report-area" class="print-only max-w-5xl mx-auto px-6 py-4 text-slate-900">
+  <section id="print-report-area" class="print-only w-full mx-auto px-2 py-2 text-slate-900">
     <div class="flex items-center gap-4 pb-3 border-b-2 border-slate-900 mb-4">
       <div id="print-logo-box" class="w-14 h-14 flex items-center justify-center shrink-0"></div>
       <div class="flex-1">
@@ -171,7 +179,9 @@
           <th class="border border-slate-400 px-2 py-1.5 text-left">Komponen Rusak</th>
           <th class="border border-slate-400 px-2 py-1.5 text-center w-16">Tingkat</th>
           <th class="border border-slate-400 px-2 py-1.5 text-center w-24">Status</th>
-          <th class="border border-slate-400 px-2 py-1.5 text-left">Catatan</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Catatan & Detail Perbaikan</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-center w-32">Foto Sebelum</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-center w-32">Foto Sesudah</th>
         </tr>
       </thead>
       <tbody id="print-table-body"></tbody>
@@ -1999,10 +2009,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         e.target.value = '';
       });
 
-      function bindMultiPhotoInput(inputId, targetArr, renderFn) {
+      function bindMultiPhotoInput(inputId, getTargetArr, renderFn) {
         document.getElementById(inputId).addEventListener('change', (e) => {
           const files = Array.from(e.target.files || []);
           if (!files.length) return;
+          const targetArr = getTargetArr();
           const remaining = 6 - targetArr.length;
           if (remaining <= 0) {
             showToast('Maksimal 6 foto per bagian agar tetap ringan', true);
@@ -2025,7 +2036,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                 canvas.width = w;
                 canvas.height = h;
                 canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                targetArr.push(canvas.toDataURL('image/jpeg', 0.72));
+                getTargetArr().push(canvas.toDataURL('image/jpeg', 0.72));
                 renderFn();
               };
               img.src = ev.target.result;
@@ -2036,8 +2047,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         });
       }
 
-      bindMultiPhotoInput('input-after-photo', currentAfterPhotos, renderAfterPhotoPreviews);
-      bindMultiPhotoInput('rm-after-photo', rmAfterPhotos, renderRmAfterPhotoPreviews);
+      bindMultiPhotoInput('input-after-photo', () => currentAfterPhotos, renderAfterPhotoPreviews);
+      bindMultiPhotoInput('rm-after-photo', () => rmAfterPhotos, renderRmAfterPhotoPreviews);
 
       document.getElementById('photo-preview-list').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-remove-photo-idx]');
@@ -2309,23 +2320,30 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         const recordsToPrint = getFilteredRecords();
         const tbody = document.getElementById('print-table-body');
         if (recordsToPrint.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="border border-slate-400 px-2 py-4 text-center text-slate-500">Belum ada catatan kerusakan yang sesuai filter.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" class="border border-slate-400 px-2 py-4 text-center text-slate-500">Belum ada catatan kerusakan yang sesuai filter.</td></tr>';
         } else {
           tbody.innerHTML = recordsToPrint.map((rec, idx) => {
             const room = getRoomById(rec.roomId);
             const dimText = room.area
               ? (room.length && room.width ? `${room.type} (${room.length}×${room.width} m / ${room.area} m²)` : `${room.type} (${room.area} m²)`)
               : room.type;
+            const beforeList = parsePhotos(rec.photo);
+            const afterList = (rec.status === 'Selesai') ? parsePhotos(rec.afterPhotos) : [];
+            const renderPrintImgs = (arr) => arr.length
+              ? `<div class="flex flex-wrap justify-center gap-1">${arr.map(src => `<img src="${src}" class="w-12 h-12 object-cover rounded border border-slate-300" />`).join('')}</div>`
+              : '<span class="text-slate-400">-</span>';
             return `
-              <tr>
-                <td class="border border-slate-400 px-2 py-1.5 text-center">${idx + 1}</td>
-                <td class="border border-slate-400 px-2 py-1.5 whitespace-nowrap">${escapeHtml(rec.date)}</td>
-                <td class="border border-slate-400 px-2 py-1.5 font-medium">${escapeHtml(room.name)}</td>
-                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(dimText)}</td>
-                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.component)}</td>
-                <td class="border border-slate-400 px-2 py-1.5 text-center font-semibold">${escapeHtml(rec.severity)}</td>
-                <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHtml(rec.status)}</td>
-                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.notes || '-')}${(rec.status === 'Selesai' && (rec.fundingSource || rec.repairCost || rec.technician || rec.repairEndDate)) ? `<div class="mt-1 text-[10px] text-slate-600">[Perbaikan: ${escapeHtml(rec.repairStartDate || '-')} s/d ${escapeHtml(rec.repairEndDate || '-')} | Dana: ${escapeHtml(rec.fundingSource || '-')} | Biaya: Rp ${Number(rec.repairCost || 0).toLocaleString('id-ID')} | Pelaksana: ${escapeHtml(rec.technician || '-')}]</div>` : ''}</td>
+              <tr class="break-inside-avoid">
+                <td class="border border-slate-400 px-2 py-1.5 text-center align-top">${idx + 1}</td>
+                <td class="border border-slate-400 px-2 py-1.5 whitespace-nowrap align-top">${escapeHtml(rec.date)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 font-medium align-top">${escapeHtml(room.name)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 align-top">${escapeHtml(dimText)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 align-top">${escapeHtml(rec.component)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 text-center font-semibold align-top">${escapeHtml(rec.severity)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 text-center align-top">${escapeHtml(rec.status)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 align-top">${escapeHtml(rec.notes || '-')}${(rec.status === 'Selesai' && (rec.fundingSource || rec.repairCost || rec.technician || rec.repairEndDate)) ? `<div class="mt-1 text-[10px] text-slate-600">[Perbaikan: ${escapeHtml(rec.repairStartDate || '-')} s/d ${escapeHtml(rec.repairEndDate || '-')} | Dana: ${escapeHtml(rec.fundingSource || '-')} | Biaya: Rp ${Number(rec.repairCost || 0).toLocaleString('id-ID')} | Pelaksana: ${escapeHtml(rec.technician || '-')}]</div>` : ''}</td>
+                <td class="border border-slate-400 px-1.5 py-1.5 text-center align-top">${renderPrintImgs(beforeList)}</td>
+                <td class="border border-slate-400 px-1.5 py-1.5 text-center align-top">${renderPrintImgs(afterList)}</td>
               </tr>
             `;
           }).join('');
