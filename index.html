@@ -170,7 +170,6 @@
           <th class="border border-slate-400 px-2 py-1.5 text-left">Jenis & Luas</th>
           <th class="border border-slate-400 px-2 py-1.5 text-left">Komponen Rusak</th>
           <th class="border border-slate-400 px-2 py-1.5 text-center w-16">Tingkat</th>
-          <th class="border border-slate-400 px-2 py-1.5 text-left">Volume</th>
           <th class="border border-slate-400 px-2 py-1.5 text-center w-24">Status</th>
           <th class="border border-slate-400 px-2 py-1.5 text-left">Catatan</th>
         </tr>
@@ -2063,7 +2062,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         const recordsToPrint = getFilteredRecords();
         const tbody = document.getElementById('print-table-body');
         if (recordsToPrint.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="9" class="border border-slate-400 px-2 py-4 text-center text-slate-500">Belum ada catatan kerusakan yang sesuai filter.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="border border-slate-400 px-2 py-4 text-center text-slate-500">Belum ada catatan kerusakan yang sesuai filter.</td></tr>';
         } else {
           tbody.innerHTML = recordsToPrint.map((rec, idx) => {
             const room = getRoomById(rec.roomId);
@@ -2078,7 +2077,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                 <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(dimText)}</td>
                 <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.component)}</td>
                 <td class="border border-slate-400 px-2 py-1.5 text-center font-semibold">${escapeHtml(rec.severity)}</td>
-                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.volume || '-')}</td>
                 <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHtml(rec.status)}</td>
                 <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.notes || '-')}${(rec.status === 'Selesai' && (rec.fundingSource || rec.repairCost || rec.technician || rec.repairEndDate)) ? `<div class="mt-1 text-[10px] text-slate-600">[Perbaikan: ${escapeHtml(rec.repairStartDate || '-')} s/d ${escapeHtml(rec.repairEndDate || '-')} | Dana: ${escapeHtml(rec.fundingSource || '-')} | Biaya: Rp ${Number(rec.repairCost || 0).toLocaleString('id-ID')} | Pelaksana: ${escapeHtml(rec.technician || '-')}]</div>` : ''}</td>
               </tr>
