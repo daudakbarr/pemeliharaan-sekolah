@@ -375,6 +375,8 @@
         </button>
       </div>
 
+      <div id="room-type-tabs" class="flex flex-wrap gap-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-sm"></div>
+
       <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
@@ -740,6 +742,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       let state = loadState();
       let identity = loadIdentity();
       let currentTab = 'ringkasan';
+      let selectedRoomType = 'all';
 
       function loadIdentity() {
         const def = {
@@ -1138,13 +1141,59 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         document.getElementById('photo-status').textContent = 'Belum ada foto';
       }
 
+      const ROOM_TYPES = [
+        'Ruang Kelas',
+        'Toilet / Sanitasi',
+        'Tempat Cuci Tangan / Wastafel',
+        'Saluran Air / Drainase',
+        'Lab',
+        'Perpustakaan',
+        'Kantor / Ruang Guru',
+        'Ruang GOR / Serbaguna',
+        'Kantin',
+        'Area Terbuka',
+        'Area Umum / Koridor',
+        'Ruang Lainnya'
+      ];
+
       function renderRooms() {
+        const tabsEl = document.getElementById('room-type-tabs');
+        const counts = {};
+        ROOM_TYPES.forEach(t => { counts[t] = 0; });
+        state.rooms.forEach(r => {
+          counts[r.type] = (counts[r.type] || 0) + 1;
+        });
+
+        const allTabs = [{ key: 'all', label: 'Semua', count: state.rooms.length }].concat(
+          ROOM_TYPES.map(t => ({ key: t, label: t, count: counts[t] || 0 }))
+        );
+
+        tabsEl.innerHTML = allTabs.map(tab => {
+          const active = selectedRoomType === tab.key;
+          return `
+            <button type="button" data-room-type="${escapeHtml(tab.key)}" class="px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
+              active
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">
+              ${escapeHtml(tab.label)} <span class="${active ? 'text-emerald-100' : 'text-slate-400'} ml-0.5">(${tab.count})</span>
+            </button>
+          `;
+        }).join('');
+
         const grid = document.getElementById('rooms-grid');
-        if (state.rooms.length === 0) {
-          grid.innerHTML = '<p class="text-sm text-slate-500 col-span-full text-center py-8 bg-white rounded-xl border border-slate-200">Belum ada data ruangan. Klik "Tambah Ruangan" untuk memulai.</p>';
+        const filteredRooms = selectedRoomType === 'all'
+          ? state.rooms
+          : state.rooms.filter(r => r.type === selectedRoomType);
+
+        if (filteredRooms.length === 0) {
+          const emptyMsg = selectedRoomType === 'all'
+            ? 'Belum ada data lokasi atau sarana. Klik "Tambah Lokasi / Sarana" untuk memulai.'
+            : `Belum ada data untuk kategori "${escapeHtml(selectedRoomType)}".`;
+          grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full text-center py-8 bg-white rounded-xl border border-slate-200">${emptyMsg}</p>`;
           return;
         }
-        grid.innerHTML = state.rooms.map(room => {
+        grid.innerHTML = filteredRooms.map(room => {
           const activeCount = state.records.filter(r => r.roomId === room.id && r.status !== 'Selesai').length;
           return `
             <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
@@ -1568,6 +1617,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         renderRooms();
         populateRoomDropdown();
         if (targetRoom) await sbSyncRoom(targetRoom);
+      });
+
+      document.getElementById('room-type-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-room-type]');
+        if (!btn) return;
+        selectedRoomType = btn.getAttribute('data-room-type');
+        renderRooms();
       });
 
       document.getElementById('rooms-grid').addEventListener('click', (e) => {
