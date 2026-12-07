@@ -197,26 +197,16 @@
 
     <!-- TAB 1: RINGKASAN -->
     <section id="tab-ringkasan" class="tab-panel space-y-5">
-      <!-- Identitas Sekolah & Pimpinan di Beranda (Modern & Centered) -->
-      <div class="relative bg-gradient-to-b from-white to-slate-50/70 px-5 py-5 rounded-2xl border border-slate-200 shadow-sm text-center space-y-3.5">
-        <button id="btn-edit-identitas" type="button" class="no-print sm:absolute sm:top-4 sm:right-4 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 shadow-sm transition">
-          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-          <span>Atur Identitas</span>
+      <!-- Identitas Sekolah & Pimpinan di Beranda (Ringkas, Rata Tengah & Modern) -->
+      <div class="bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+        <span id="home-school-name" class="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">SMAN 6 Pandeglang</span>
+        <span class="text-slate-500">Kepsek: <strong id="home-kepsek" class="text-slate-800">Belum diisi</strong></span>
+        <span class="hidden sm:inline text-slate-300">•</span>
+        <span class="text-slate-500">Waka Sarpras: <strong id="home-wakasarpras" class="text-slate-800">Belum diisi</strong></span>
+        <button id="btn-edit-identitas" type="button" class="no-print inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 rounded-md border border-slate-200 transition">
+          <i data-lucide="pencil" class="w-3 h-3"></i>
+          <span>Atur</span>
         </button>
-        <div class="space-y-1">
-          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-0.5 rounded-full border border-emerald-200">Identitas Sekolah</span>
-          <h2 id="home-school-name" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">SMAN 6 Pandeglang</h2>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto">
-          <div class="bg-white rounded-xl border border-slate-200/80 px-4 py-2.5 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kepala Sekolah</p>
-            <p id="home-kepsek" class="text-sm font-bold text-slate-800 mt-0.5 truncate">Belum diisi</p>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200/80 px-4 py-2.5 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Wakil Sarpras</p>
-            <p id="home-wakasarpras" class="text-sm font-bold text-slate-800 mt-0.5 truncate">Belum diisi</p>
-          </div>
-        </div>
       </div>
 
       <!-- KPI Cards -->
