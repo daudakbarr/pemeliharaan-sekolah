@@ -230,9 +230,14 @@
                   <option value="Tempat Cuci Tangan / Wastafel">Tempat Cuci Tangan / Wastafel</option>
                   <option value="Saluran Air / Drainase">Saluran Air / Drainase</option>
                   <option value="Ruang Kelas">Ruang Kelas</option>
-                  <option value="Lab / Perpustakaan">Lab / Perpustakaan</option>
+                  <option value="Lab">Lab</option>
+                  <option value="Perpustakaan">Perpustakaan</option>
                   <option value="Kantor / Ruang Guru">Kantor / Ruang Guru</option>
+                  <option value="Ruang GOR / Serbaguna">Ruang GOR / Serbaguna</option>
+                  <option value="Kantin">Kantin</option>
+                  <option value="Area Terbuka">Area Terbuka</option>
                   <option value="Area Umum / Koridor">Area Umum / Koridor</option>
+                  <option value="Ruang Lainnya">Ruang Lainnya</option>
                 </select>
                 <button id="btn-save-inline-room" type="button" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">
                   Simpan Lokasi
@@ -404,9 +409,14 @@
             <option value="Tempat Cuci Tangan / Wastafel">Tempat Cuci Tangan / Wastafel</option>
             <option value="Saluran Air / Drainase">Saluran Air / Drainase</option>
             <option value="Ruang Kelas">Ruang Kelas</option>
-            <option value="Lab / Perpustakaan">Lab / Perpustakaan</option>
+            <option value="Lab">Lab</option>
+            <option value="Perpustakaan">Perpustakaan</option>
             <option value="Kantor / Ruang Guru">Kantor / Ruang Guru</option>
+            <option value="Ruang GOR / Serbaguna">Ruang GOR / Serbaguna</option>
+            <option value="Kantin">Kantin</option>
+            <option value="Area Terbuka">Area Terbuka</option>
             <option value="Area Umum / Koridor">Area Umum / Koridor</option>
+            <option value="Ruang Lainnya">Ruang Lainnya</option>
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2.5">
@@ -568,7 +578,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         rooms: [
           { id: 'r1', name: 'Toilet Putra Lt. 1', type: 'Toilet / Sanitasi', length: 4, width: 4, area: 16, notes: 'Gedung Barat, 4 bilik' },
           { id: 'r2', name: 'Ruang Kelas 8B', type: 'Ruang Kelas', length: 7, width: 8, area: 56, notes: 'Lantai 2' },
-          { id: 'r3', name: 'Lab IPA', type: 'Lab / Perpustakaan', length: 9, width: 8, area: 72, notes: 'Gedung Tengah' },
+          { id: 'r3', name: 'Lab IPA', type: 'Lab', length: 9, width: 8, area: 72, notes: 'Gedung Tengah' },
           { id: 'r4', name: 'Selasar Depan Ruang Guru', type: 'Area Umum / Koridor', length: 15, width: 2, area: 30, notes: 'Akses utama' },
           { id: 'r5', name: 'Tempat Cuci Tangan Depan Kelas 7A', type: 'Tempat Cuci Tangan / Wastafel', length: 0, width: 0, area: 0, notes: '2 unit wastafel keramik' }
         ],
@@ -791,9 +801,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
           'Toilet / Sanitasi': 'bath',
           'Tempat Cuci Tangan / Wastafel': 'droplets',
           'Saluran Air / Drainase': 'waves',
-          'Lab / Perpustakaan': 'flask-conical',
+          'Lab': 'flask-conical',
+          'Perpustakaan': 'book-open',
           'Kantor / Ruang Guru': 'briefcase',
-          'Area Umum / Koridor': 'map-pin'
+          'Ruang GOR / Serbaguna': 'landmark',
+          'Kantin': 'utensils',
+          'Area Terbuka': 'trees',
+          'Area Umum / Koridor': 'map-pin',
+          'Ruang Lainnya': 'layout-grid'
         };
 
         const breakdownEl = document.getElementById('room-summary-breakdown');
