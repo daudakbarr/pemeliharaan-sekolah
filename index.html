@@ -491,14 +491,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label for="input-funding-source" class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana</label>
-                <select id="input-funding-source" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                  <option value="">-- Pilih Dana --</option>
-                  <option value="BOS">BOS</option>
-                  <option value="BOPD / APBD">BOPD / APBD</option>
-                  <option value="Komite">Komite</option>
-                  <option value="Kas Sekolah">Kas Sekolah</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
+                <input id="input-funding-source" type="text" placeholder="Ketik sumber dana..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
               <div>
                 <label for="input-repair-cost" class="block text-xs font-medium text-slate-700 mb-1">Biaya Realisasi (Rp)</label>
@@ -865,14 +858,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="rm-funding" class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana</label>
-            <select id="rm-funding" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
-              <option value="">-- Pilih Dana --</option>
-              <option value="BOS">BOS</option>
-              <option value="BOPD / APBD">BOPD / APBD</option>
-              <option value="Komite">Komite</option>
-              <option value="Kas Sekolah">Kas Sekolah</option>
-              <option value="Lainnya">Lainnya</option>
-            </select>
+            <input id="rm-funding" type="text" placeholder="Ketik sumber dana..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
             <label for="rm-cost" class="block text-xs font-medium text-slate-700 mb-1">Biaya (Rp)</label>
