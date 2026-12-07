@@ -122,8 +122,12 @@
     <!-- Navigation Tabs -->
     <nav class="max-w-5xl mx-auto px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-100">
       <button type="button" data-tab="ringkasan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap transition">
-        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <i data-lucide="home" class="w-4 h-4"></i>
         <span>Ringkasan</span>
+      </button>
+      <button type="button" data-tab="kerusakan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <span>Data Kerusakan</span>
       </button>
       <button type="button" data-tab="catat" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -253,7 +257,29 @@
         <div id="room-summary-breakdown" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <!-- Filter & Quick Action Bar -->
+      <!-- Preview Kerusakan Terbaru di Beranda (Maksimal 3) -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900">Catatan Kerusakan Terbaru</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-home-see-all" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
+              Lihat Semua →
+            </button>
+            <button id="btn-quick-add-home" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Catat</span>
+            </button>
+          </div>
+        </div>
+        <div id="home-recent-records" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB: DATA KERUSAKAN (Semua Catatan + Filter) -->
+    <section id="tab-kerusakan" class="tab-panel hidden space-y-4">
       <div class="no-print bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
@@ -289,7 +315,6 @@
         </div>
       </div>
 
-      <!-- Records List -->
       <div id="records-list" class="space-y-3"></div>
     </section>
 
@@ -1018,7 +1043,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         if (tabName === 'ruangan') {
           renderRooms();
         }
-        if (tabName === 'ringkasan') {
+        if (tabName === 'ringkasan' || tabName === 'kerusakan') {
           renderSummary();
         }
         if (tabName === 'identitas') {
@@ -1132,25 +1157,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           }).join('');
         }
 
-        const filtered = getFilteredRecords();
-        document.getElementById('filter-count').textContent = `Menampilkan ${filtered.length} dari ${total} catatan`;
-
-        const container = document.getElementById('records-list');
-        if (filtered.length === 0) {
-          container.innerHTML = `
-            <div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
-              <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
-              </div>
-              <p class="text-sm font-semibold text-slate-700">Belum ada catatan kerusakan yang cocok</p>
-              <p class="text-xs text-slate-500">Ubah filter pencarian atau tambah catatan kerusakan baru.</p>
-            </div>
-          `;
-          lucide.createIcons();
-          return;
-        }
-
-        container.innerHTML = filtered.map(rec => {
+        function buildRecordCardHtml(rec) {
           const room = getRoomById(rec.roomId);
           const areaText = room.area ? `${room.area} m²` : 'Sarana/Unit';
           return `
@@ -1167,7 +1174,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                       <i data-lucide="wrench" class="w-3.5 h-3.5 text-emerald-600"></i>
                       ${escapeHtml(rec.component)}
                     </span>
-                    ${rec.volume ? `<span>Volume: <strong class="text-slate-800">${escapeHtml(rec.volume)}</strong></span>` : ''}
                     <span class="text-slate-400">${escapeHtml(rec.date)}</span>
                   </div>
                   ${rec.notes ? `<p class="text-sm text-slate-600 leading-relaxed pt-0.5">${escapeHtml(rec.notes)}</p>` : ''}
@@ -1179,7 +1185,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                     <option value="Proses Perbaikan" ${rec.status === 'Proses Perbaikan' ? 'selected' : ''}>Proses Perbaikan</option>
                     <option value="Selesai" ${rec.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
                   </select>
-                  <span class="print-only text-xs font-semibold px-2 py-0.5 rounded border ${statusBadgeClass(rec.status)}">${escapeHtml(rec.status)}</span>
 
                   <div class="no-print flex items-center gap-1.5">
                     ${rec.photo ? `
@@ -1198,8 +1203,38 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
               </div>
             </article>
           `;
-        }).join('');
+        }
 
+        // Render preview (max 3 terbaru) di Beranda
+        const homeContainer = document.getElementById('home-recent-records');
+        const seeAllBtn = document.getElementById('btn-home-see-all');
+        seeAllBtn.textContent = `Lihat Semua (${total}) →`;
+        if (state.records.length === 0) {
+          homeContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Belum ada catatan kerusakan. Klik "+ Catat" untuk menambahkan.</p>';
+        } else {
+          homeContainer.innerHTML = state.records.slice(0, 3).map(buildRecordCardHtml).join('');
+        }
+
+        // Render semua catatan + filter di tab Data Kerusakan
+        const filtered = getFilteredRecords();
+        document.getElementById('filter-count').textContent = `Menampilkan ${filtered.length} dari ${total} catatan`;
+
+        const container = document.getElementById('records-list');
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">Belum ada catatan kerusakan yang cocok</p>
+              <p class="text-xs text-slate-500">Ubah filter pencarian atau tambah catatan kerusakan baru.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = filtered.map(buildRecordCardHtml).join('');
         lucide.createIcons();
       }
 
@@ -1473,6 +1508,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         resetDamageForm();
         switchTab('catat');
       });
+      document.getElementById('btn-quick-add-home').addEventListener('click', () => {
+        resetDamageForm();
+        switchTab('catat');
+      });
+      document.getElementById('btn-home-see-all').addEventListener('click', () => {
+        switchTab('kerusakan');
+      });
 
       document.getElementById('filter-search').addEventListener('input', renderSummary);
       document.getElementById('filter-severity').addEventListener('change', renderSummary);
@@ -1495,7 +1537,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         });
       });
 
-      document.getElementById('records-list').addEventListener('change', async (e) => {
+      async function handleRecordStatusChange(e) {
         const target = e.target;
         if (target.getAttribute('data-action') === 'status-change') {
           const id = target.getAttribute('data-id');
@@ -1508,9 +1550,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             showToast('Status diperbarui ke ' + rec.status);
           }
         }
-      });
+      }
 
-      document.getElementById('records-list').addEventListener('click', (e) => {
+      document.getElementById('records-list').addEventListener('change', handleRecordStatusChange);
+      document.getElementById('home-recent-records').addEventListener('change', handleRecordStatusChange);
+
+      function handleRecordActionClick(e) {
         const btn = e.target.closest('button[data-action]');
         if (!btn) return;
         const action = btn.getAttribute('data-action');
@@ -1549,7 +1594,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           document.getElementById('photo-modal-img').src = rec.photo;
           document.getElementById('photo-modal').classList.remove('hidden');
         }
-      });
+      }
+      document.getElementById('records-list').addEventListener('click', handleRecordActionClick);
+      document.getElementById('home-recent-records').addEventListener('click', handleRecordActionClick);
 
       document.getElementById('btn-cancel-edit').addEventListener('click', () => {
         resetDamageForm();
