@@ -43,12 +43,20 @@
   <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="wrench" class="w-5 h-5"></i>
+        <div id="header-logo-wrap" class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+          <svg id="default-school-logo" viewBox="0 0 64 64" class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SMAN 6 Pandeglang">
+            <path d="M32 4 L56 13 V31 C56 45.5 45.5 56 32 60 C18.5 56 8 45.5 8 31 V13 Z" fill="#059669" stroke="#047857" stroke-width="2"/>
+            <path d="M32 9 L51 16.5 V31 C51 42.5 42.5 51 32 54.5 C21.5 51 13 42.5 13 31 V16.5 Z" fill="#ffffff" fill-opacity="0.12"/>
+            <path d="M20 27 C20 25 25 24 32 27 C39 24 44 25 44 27 V40 C39 38 35 38.5 32 41 C29 38.5 25 38 20 40 Z" fill="#ffffff"/>
+            <path d="M32 27 V41" stroke="#059669" stroke-width="1.8"/>
+            <circle cx="32" cy="18" r="3.5" fill="#fbbf24"/>
+            <text x="32" y="50" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="700" fill="#ffffff">SMAN 6</text>
+          </svg>
+          <img id="custom-school-logo" src="" alt="Logo Sekolah" class="hidden w-full h-full object-contain p-0.5" />
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">SarprasCare</h1>
-          <p class="text-xs text-slate-500 truncate">Pencatatan Pemeliharaan & Kerusakan</p>
+          <p id="header-school-name" class="text-xs font-medium text-emerald-700 truncate">SMAN 6 Pandeglang</p>
         </div>
       </div>
 
@@ -88,13 +96,19 @@
         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
         <span>Rekap</span>
       </button>
+      <button type="button" data-tab="identitas" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="id-card" class="w-4 h-4"></i>
+        <span>Identitas</span>
+      </button>
     </nav>
   </header>
 
   <!-- Print Header -->
   <div class="print-only max-w-5xl mx-auto px-4 pt-4 pb-2 border-b-2 border-slate-800 mb-4">
     <h1 class="text-xl font-bold text-slate-900">Laporan Pemeliharaan & Kerusakan Sarana Prasarana</h1>
-    <p id="print-date" class="text-sm text-slate-600 mt-0.5"></p>
+    <p id="print-school-name" class="text-base font-semibold text-slate-800">SMAN 6 Pandeglang</p>
+    <p id="print-officials" class="text-xs text-slate-600 mt-0.5"></p>
+    <p id="print-date" class="text-xs text-slate-500 mt-0.5"></p>
   </div>
 
   <!-- Main Content -->
@@ -102,6 +116,24 @@
 
     <!-- TAB 1: RINGKASAN -->
     <section id="tab-ringkasan" class="tab-panel space-y-5">
+      <!-- Identitas Sekolah & Pimpinan di Beranda -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Identitas Sekolah</span>
+            <h2 id="home-school-name" class="text-sm sm:text-base font-bold text-slate-900">SMAN 6 Pandeglang</h2>
+          </div>
+          <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 pt-0.5">
+            <span>Kepala Sekolah: <strong id="home-kepsek" class="text-slate-800">Belum diisi</strong></span>
+            <span>Wakil Sarpras: <strong id="home-wakasarpras" class="text-slate-800">Belum diisi</strong></span>
+          </div>
+        </div>
+        <button id="btn-edit-identitas" type="button" class="no-print self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 transition shrink-0">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <span>Atur Identitas</span>
+        </button>
+      </div>
+
       <!-- KPI Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
@@ -385,6 +417,67 @@
       </div>
     </section>
 
+    <!-- TAB 5: IDENTITAS -->
+    <section id="tab-identitas" class="tab-panel hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-2xl mx-auto space-y-5">
+        <div class="pb-3 border-b border-slate-100">
+          <h2 class="text-lg font-bold text-slate-900">Identitas Sekolah & Penanggung Jawab</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Data ini akan ditampilkan di halaman Beranda dan header laporan cetak.</p>
+        </div>
+
+        <form id="identitas-form" class="space-y-4">
+          <div>
+            <label for="id-school-name" class="block text-sm font-medium text-slate-700 mb-1">Nama Sekolah <span class="text-rose-500">*</span></label>
+            <input id="id-school-name" type="text" required placeholder="Mis. SMAN 6 Pandeglang" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+            <label class="block text-sm font-medium text-slate-700">Logo Sekolah (Pojok Kiri Atas)</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <label for="id-logo-file" class="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>Upload Logo Sekolah (PNG/JPG)</span>
+              </label>
+              <input id="id-logo-file" type="file" accept="image/*" class="hidden" />
+              <button id="btn-reset-logo" type="button" class="text-xs text-slate-500 hover:text-rose-600 font-medium">
+                Gunakan Logo Bawaan
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">Jika tidak mengunggah file, aplikasi otomatis menampilkan emblem SMAN 6 Pandeglang.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="id-kepsek-name" class="block text-sm font-medium text-slate-700 mb-1">Nama Kepala Sekolah</label>
+              <input id="id-kepsek-name" type="text" placeholder="Nama lengkap & gelar" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="id-kepsek-nip" class="block text-sm font-medium text-slate-700 mb-1">NIP Kepala Sekolah</label>
+              <input id="id-kepsek-nip" type="text" placeholder="Mis. 19700101 199503 1 001" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="id-waka-name" class="block text-sm font-medium text-slate-700 mb-1">Nama Wakil Sarpras</label>
+              <input id="id-waka-name" type="text" placeholder="Nama lengkap & gelar" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="id-waka-nip" class="block text-sm font-medium text-slate-700 mb-1">NIP Wakil Sarpras</label>
+              <input id="id-waka-nip" type="text" placeholder="Mis. 19820512 200902 1 004" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Identitas</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
   </main>
 
   <!-- Modal Tambah/Edit Ruangan -->
@@ -568,6 +661,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
   <script>
     (function () {
       const STORAGE_KEY = 'sarprascare_data_v1';
+      const IDENTITY_KEY = 'sarprascare_identity_v1';
       const SB_CONFIG_KEY = 'sarprascare_sb_config_v1';
       const DEFAULT_SB_URL = 'https://lspoznjvitwrppxrbijs.supabase.co';
       const DEFAULT_SB_KEY = 'sb_publishable_wWbfltgcMiosDvHtc0n1GA_HBUOYB2K';
@@ -631,7 +725,70 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
       };
 
       let state = loadState();
+      let identity = loadIdentity();
       let currentTab = 'ringkasan';
+
+      function loadIdentity() {
+        const def = {
+          schoolName: 'SMAN 6 Pandeglang',
+          kepsekName: '',
+          kepsekNip: '',
+          wakaName: '',
+          wakaNip: '',
+          logo: ''
+        };
+        try {
+          const raw = localStorage.getItem(IDENTITY_KEY);
+          if (raw) return { ...def, ...JSON.parse(raw) };
+        } catch (e) {}
+        return def;
+      }
+
+      function saveIdentity() {
+        try {
+          localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+        } catch (e) {
+          showToast('Gagal menyimpan identitas (ukuran logo terlalu besar)', true);
+        }
+      }
+
+      function renderIdentity() {
+        const school = identity.schoolName || 'SMAN 6 Pandeglang';
+        document.getElementById('header-school-name').textContent = school;
+        document.getElementById('home-school-name').textContent = school;
+        document.getElementById('print-school-name').textContent = school;
+
+        const kepsekText = identity.kepsekName
+          ? identity.kepsekName + (identity.kepsekNip ? ' (NIP. ' + identity.kepsekNip + ')' : '')
+          : 'Belum diisi';
+        const wakaText = identity.wakaName
+          ? identity.wakaName + (identity.wakaNip ? ' (NIP. ' + identity.wakaNip + ')' : '')
+          : 'Belum diisi';
+
+        document.getElementById('home-kepsek').textContent = kepsekText;
+        document.getElementById('home-wakasarpras').textContent = wakaText;
+        document.getElementById('print-officials').textContent = `Kepala Sekolah: ${kepsekText} | Wakil Sarpras: ${wakaText}`;
+
+        const defSvg = document.getElementById('default-school-logo');
+        const customImg = document.getElementById('custom-school-logo');
+        if (identity.logo) {
+          customImg.src = identity.logo;
+          customImg.classList.remove('hidden');
+          defSvg.classList.add('hidden');
+        } else {
+          customImg.src = '';
+          customImg.classList.add('hidden');
+          defSvg.classList.remove('hidden');
+        }
+      }
+
+      function populateIdentityForm() {
+        document.getElementById('id-school-name').value = identity.schoolName || 'SMAN 6 Pandeglang';
+        document.getElementById('id-kepsek-name').value = identity.kepsekName || '';
+        document.getElementById('id-kepsek-nip').value = identity.kepsekNip || '';
+        document.getElementById('id-waka-name').value = identity.wakaName || '';
+        document.getElementById('id-waka-nip').value = identity.wakaNip || '';
+      }
       let currentPhotoData = '';
       let confirmCallback = null;
       let chartComp = null;
@@ -728,6 +885,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         }
         if (tabName === 'ringkasan') {
           renderSummary();
+        }
+        if (tabName === 'identitas') {
+          populateIdentityForm();
         }
       }
 
@@ -1676,7 +1836,59 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         document.body.removeChild(ta);
       }
 
+      document.getElementById('btn-edit-identitas').addEventListener('click', () => switchTab('identitas'));
+
+      document.getElementById('id-logo-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 256;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            identity.logo = canvas.toDataURL('image/png');
+            saveIdentity();
+            renderIdentity();
+            showToast('Logo sekolah berhasil diperbarui');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-reset-logo').addEventListener('click', () => {
+        identity.logo = '';
+        document.getElementById('id-logo-file').value = '';
+        saveIdentity();
+        renderIdentity();
+        showToast('Logo dikembalikan ke emblem bawaan');
+      });
+
+      document.getElementById('identitas-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        identity.schoolName = document.getElementById('id-school-name').value.trim() || 'SMAN 6 Pandeglang';
+        identity.kepsekName = document.getElementById('id-kepsek-name').value.trim();
+        identity.kepsekNip = document.getElementById('id-kepsek-nip').value.trim();
+        identity.wakaName = document.getElementById('id-waka-name').value.trim();
+        identity.wakaNip = document.getElementById('id-waka-nip').value.trim();
+        saveIdentity();
+        renderIdentity();
+        showToast('Identitas sekolah berhasil disimpan');
+        switchTab('ringkasan');
+      });
+
       // Init
+      renderIdentity();
       setSeverityUI('Sedang');
       populateRoomDropdown();
       renderSummary();
