@@ -476,8 +476,8 @@
           <input id="sb-url" type="url" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
-          <label for="sb-key" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
-          <input id="sb-key" type="password" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label for="sb-key" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Publishable / Anon Key</label>
+          <input id="sb-key" type="password" required placeholder="sb_publishable_... atau eyJ..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div class="flex items-center gap-2">
@@ -545,6 +545,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
     (function () {
       const STORAGE_KEY = 'sarprascare_data_v1';
       const SB_CONFIG_KEY = 'sarprascare_sb_config_v1';
+      const DEFAULT_SB_URL = 'https://lspoznjvitwrppxrbijs.supabase.co';
+      const DEFAULT_SB_KEY = 'sb_publishable_wWbfltgcMiosDvHtc0n1GA_HBUOYB2K';
       let sbClient = null;
       let sbChannel = null;
 
@@ -1500,9 +1502,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
       document.getElementById('btn-supabase-settings').addEventListener('click', () => {
         try {
           const cfg = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
-          if (cfg.url) document.getElementById('sb-url').value = cfg.url;
-          if (cfg.key) document.getElementById('sb-key').value = cfg.key;
-        } catch (e) {}
+          document.getElementById('sb-url').value = cfg.url || DEFAULT_SB_URL;
+          document.getElementById('sb-key').value = cfg.key || DEFAULT_SB_KEY;
+        } catch (e) {
+          document.getElementById('sb-url').value = DEFAULT_SB_URL;
+          document.getElementById('sb-key').value = DEFAULT_SB_KEY;
+        }
         document.getElementById('supabase-modal').classList.remove('hidden');
       });
 
@@ -1590,10 +1595,16 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
       lucide.createIcons();
       try {
         const savedSb = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
-        if (savedSb.url && savedSb.key) {
-          connectSupabase(savedSb.url, savedSb.key, true);
+        const activeUrl = savedSb.url || DEFAULT_SB_URL;
+        const activeKey = savedSb.key || DEFAULT_SB_KEY;
+        if (activeUrl && activeKey) {
+          connectSupabase(activeUrl, activeKey, true);
         }
-      } catch (e) {}
+      } catch (e) {
+        if (DEFAULT_SB_URL && DEFAULT_SB_KEY) {
+          connectSupabase(DEFAULT_SB_URL, DEFAULT_SB_KEY, true);
+        }
+      }
     })();
   </script>
 </body>
