@@ -353,20 +353,46 @@
             </div>
           </div>
 
-          <!-- Komponen yang Rusak -->
+          <!-- Komponen yang Rusak (Multi-Select Checkbox) -->
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1.5">Komponen yang Rusak <span class="text-rose-500">*</span></label>
-            <div id="component-chips" class="flex flex-wrap gap-2 mb-2">
-              <button type="button" data-comp="Atap / Plafon" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Atap / Plafon</button>
-              <button type="button" data-comp="Ubin / Lantai" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Ubin / Lantai</button>
-              <button type="button" data-comp="Dinding / Cat" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Dinding / Cat</button>
-              <button type="button" data-comp="Pintu / Jendela" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Pintu / Jendela</button>
-              <button type="button" data-comp="Sanitasi / Kran" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Sanitasi / Kran</button>
-              <button type="button" data-comp="Saluran / Pipa Air" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Saluran / Pipa Air</button>
-              <button type="button" data-comp="Kelistrikan / Lampu" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Kelistrikan / Lampu</button>
-              <button type="button" data-comp="Lainnya" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Lainnya</button>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Komponen yang Rusak <span class="text-rose-500">*</span> <span class="text-xs font-normal text-slate-400">(bisa pilih lebih dari satu)</span></label>
+            <div id="component-checkboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Atap / Plafon" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Atap / Plafon</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Ubin / Lantai" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Ubin / Lantai</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Dinding / Cat" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Dinding / Cat</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Pintu / Jendela" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Pintu / Jendela</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Sanitasi / Kran" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Sanitasi / Kran</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Saluran / Pipa Air" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Saluran / Pipa Air</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input type="checkbox" value="Kelistrikan / Lampu" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Kelistrikan / Lampu</span>
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer select-none">
+                <input id="cb-comp-other" type="checkbox" value="Lainnya" class="comp-cb rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Lainnya</span>
+              </label>
             </div>
-            <input id="input-component" type="text" required placeholder="Pilih di atas atau ketik komponen spesifik..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="comp-other-wrap" class="hidden mt-2">
+              <input id="input-component-other" type="text" placeholder="Tuliskan komponen lainnya secara manual..." class="w-full px-3 py-2 text-sm border border-emerald-300 rounded-lg bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
           </div>
 
           <!-- Tingkat Kerusakan -->
@@ -384,22 +410,6 @@
               </button>
             </div>
             <input id="input-severity" type="hidden" value="Sedang" />
-          </div>
-
-          <!-- Volume & Status -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="input-volume" class="block text-sm font-medium text-slate-700 mb-1.5">Volume / Estimasi Area Rusak</label>
-              <input id="input-volume" type="text" placeholder="Mis. 4 lembar ubin / 2 m² plafon" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            </div>
-            <div>
-              <label for="input-status" class="block text-sm font-medium text-slate-700 mb-1.5">Status Pemeliharaan</label>
-              <select id="input-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="Dilaporkan">Dilaporkan</option>
-                <option value="Proses Perbaikan">Proses Perbaikan</option>
-                <option value="Selesai">Selesai</option>
-              </select>
-            </div>
           </div>
 
           <!-- Catatan -->
@@ -425,6 +435,16 @@
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
+          </div>
+
+          <!-- Status Pemeliharaan (di bagian bawah sebelum simpan) -->
+          <div>
+            <label for="input-status" class="block text-sm font-medium text-slate-700 mb-1.5">Status Pemeliharaan</label>
+            <select id="input-status" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Dilaporkan">Dilaporkan</option>
+              <option value="Proses Perbaikan">Proses Perbaikan</option>
+              <option value="Selesai">Selesai</option>
+            </select>
           </div>
 
           <div class="pt-2">
@@ -1209,16 +1229,39 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         });
       }
 
-      function setComponentChipUI(compVal) {
-        document.querySelectorAll('.comp-chip').forEach(chip => {
-          const active = chip.getAttribute('data-comp') === compVal;
-          chip.classList.toggle('bg-emerald-600', active);
-          chip.classList.toggle('text-white', active);
-          chip.classList.toggle('border-emerald-600', active);
-          chip.classList.toggle('bg-white', !active);
-          chip.classList.toggle('text-slate-700', !active);
-          chip.classList.toggle('border-slate-200', !active);
+      function setComponentCheckboxesUI(compStr) {
+        const parts = (compStr || '').split(',').map(x => x.trim()).filter(Boolean);
+        const standardValues = [];
+        document.querySelectorAll('.comp-cb').forEach(cb => {
+          if (cb.value !== 'Lainnya') standardValues.push(cb.value);
+          cb.checked = parts.includes(cb.value);
         });
+        const customParts = parts.filter(p => !standardValues.includes(p) && p !== 'Lainnya');
+        const cbOther = document.getElementById('cb-comp-other');
+        const otherWrap = document.getElementById('comp-other-wrap');
+        const otherInput = document.getElementById('input-component-other');
+        if (customParts.length > 0 || parts.includes('Lainnya')) {
+          cbOther.checked = true;
+          otherWrap.classList.remove('hidden');
+          otherInput.value = customParts.join(', ');
+        } else {
+          cbOther.checked = false;
+          otherWrap.classList.add('hidden');
+          otherInput.value = '';
+        }
+      }
+
+      function getSelectedComponents() {
+        const selected = [];
+        document.querySelectorAll('.comp-cb:checked').forEach(cb => {
+          if (cb.value === 'Lainnya') {
+            const custom = document.getElementById('input-component-other').value.trim();
+            selected.push(custom || 'Lainnya');
+          } else {
+            selected.push(cb.value);
+          }
+        });
+        return selected.join(', ');
       }
 
       function resetDamageForm() {
@@ -1228,7 +1271,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         document.getElementById('btn-submit-text').textContent = 'Simpan Catatan Kerusakan';
         document.getElementById('btn-cancel-edit').classList.add('hidden');
         setSeverityUI('Sedang');
-        setComponentChipUI('');
+        setComponentCheckboxesUI('');
         clearPhotoPreview();
       }
 
@@ -1320,8 +1363,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         const sevCounts = { Ringan: 0, Sedang: 0, Berat: 0 };
 
         state.records.forEach(r => {
-          const c = r.component || 'Lainnya';
-          compCounts[c] = (compCounts[c] || 0) + 1;
+          const comps = (r.component || 'Lainnya').split(',').map(x => x.trim()).filter(Boolean);
+          comps.forEach(c => {
+            compCounts[c] = (compCounts[c] || 0) + 1;
+          });
           if (sevCounts[r.severity] !== undefined) {
             sevCounts[r.severity] += 1;
           }
@@ -1488,10 +1533,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           document.getElementById('btn-submit-text').textContent = 'Perbarui Catatan';
           document.getElementById('btn-cancel-edit').classList.remove('hidden');
           populateRoomDropdown(rec.roomId);
-          document.getElementById('input-component').value = rec.component;
-          setComponentChipUI(rec.component);
+          setComponentCheckboxesUI(rec.component);
           setSeverityUI(rec.severity);
-          document.getElementById('input-volume').value = rec.volume || '';
           document.getElementById('input-status').value = rec.status;
           document.getElementById('input-notes').value = rec.notes || '';
           if (rec.photo) {
@@ -1513,16 +1556,15 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         switchTab('ringkasan');
       });
 
-      document.querySelectorAll('.comp-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          const val = chip.getAttribute('data-comp');
-          document.getElementById('input-component').value = val;
-          setComponentChipUI(val);
-        });
-      });
-
-      document.getElementById('input-component').addEventListener('input', (e) => {
-        setComponentChipUI(e.target.value.trim());
+      document.getElementById('cb-comp-other').addEventListener('change', (e) => {
+        const wrap = document.getElementById('comp-other-wrap');
+        if (e.target.checked) {
+          wrap.classList.remove('hidden');
+          document.getElementById('input-component-other').focus();
+        } else {
+          wrap.classList.add('hidden');
+          document.getElementById('input-component-other').value = '';
+        }
       });
 
       document.querySelectorAll('.sev-btn').forEach(btn => {
@@ -1615,14 +1657,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         e.preventDefault();
         const editId = document.getElementById('edit-record-id').value;
         const roomId = document.getElementById('input-room').value;
-        const component = document.getElementById('input-component').value.trim();
+        const component = getSelectedComponents();
         const severity = document.getElementById('input-severity').value;
-        const volume = document.getElementById('input-volume').value.trim();
+        const volume = '';
         const status = document.getElementById('input-status').value;
         const notes = document.getElementById('input-notes').value.trim();
 
         if (!roomId || !component) {
-          showToast('Pilih ruangan dan isi komponen yang rusak', true);
+          showToast('Pilih lokasi dan centang minimal satu komponen yang rusak', true);
           return;
         }
 
