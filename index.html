@@ -8,6 +8,8 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -19,7 +21,7 @@
     }
     @media print {
       @page {
-        size: 330mm 210mm;
+        size: 33cm 21cm;
         margin: 10mm;
       }
       html, body {
@@ -2351,10 +2353,165 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         }
       }
 
-      document.getElementById('btn-print').addEventListener('click', () => {
-        buildPrintReport();
-        setTimeout(() => window.print(), 150);
-      });
+      function generateF4LandscapePDF() {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          buildPrintReport();
+          setTimeout(() => window.print(), 150);
+          return;
+        }
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: [210, 330]
+          });
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+
+          // Header Kop
+          let startX = 12;
+          if (identity.logo) {
+            try {
+              doc.addImage(identity.logo, 'PNG', 12, 10, 14, 14);
+              startX = 29;
+            } catch (e) {}
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.text((identity.schoolName || 'SMAN 6 Pandeglang').toUpperCase(), startX, 15);
+          doc.setFontSize(10);
+          doc.text('LAPORAN PEMELIHARAAN & KERUSAKAN SARANA PRASARANA', startX, 20);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          const dateLabel = new Date().toLocaleDateString('id-ID', {
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+          });
+          doc.text('Tanggal Cetak: ' + dateLabel, startX, 24.5);
+
+          doc.setDrawColor(30, 41, 59);
+          doc.setLineWidth(0.5);
+          doc.line(12, 27, pageW - 12, 27);
+
+          const recordsToPrint = getFilteredRecords();
+          const total = state.records.length;
+          const berat = state.records.filter(r => r.severity === 'Berat' && r.status !== 'Selesai').length;
+          const proses = state.records.filter(r => r.status === 'Proses Perbaikan').length;
+          const selesai = state.records.filter(r => r.status === 'Selesai').length;
+
+          doc.setFontSize(8);
+          doc.text(`Lokasi Terdata: ${state.rooms.length}   |   Total Catatan: ${total}   |   Rusak Berat Aktif: ${berat}   |   Proses: ${proses}   |   Selesai: ${selesai}`, 12, 32);
+
+          const rowPhotos = [];
+          const bodyRows = recordsToPrint.map((rec, idx) => {
+            const room = getRoomById(rec.roomId);
+            const dimText = room.area
+              ? (room.length && room.width ? `${room.type} (${room.length}x${room.width} m / ${room.area} m2)` : `${room.type} (${room.area} m2)`)
+              : room.type;
+            let detailText = rec.notes || '-';
+            if (rec.status === 'Selesai' && (rec.fundingSource || rec.repairCost || rec.technician || rec.repairEndDate)) {
+              detailText += `
+[Perbaikan: ${rec.repairStartDate || '-'} s/d ${rec.repairEndDate || '-'} | Dana: ${rec.fundingSource || '-'} | Biaya: Rp ${Number(rec.repairCost || 0).toLocaleString('id-ID')} | Pelaksana: ${rec.technician || '-'}]`;
+            }
+            const bPhotos = parsePhotos(rec.photo);
+            const aPhotos = (rec.status === 'Selesai') ? parsePhotos(rec.afterPhotos) : [];
+            rowPhotos.push({ before: bPhotos, after: aPhotos });
+            return [
+              String(idx + 1),
+              rec.date || '',
+              room.name || '-',
+              dimText,
+              rec.component || '-',
+              rec.severity || '-',
+              rec.status || '-',
+              detailText,
+              bPhotos.length ? '' : '-',
+              aPhotos.length ? '' : '-'
+            ];
+          });
+
+          doc.autoTable({
+            startY: 35,
+            margin: { left: 12, right: 12, top: 12, bottom: 14 },
+            head: [['No', 'Tanggal', 'Lokasi / Sarana', 'Jenis & Luas', 'Komponen Rusak', 'Tingkat', 'Status', 'Catatan & Detail Perbaikan', 'Foto Sebelum', 'Foto Sesudah']],
+            body: bodyRows.length ? bodyRows : [['-', '-', 'Belum ada catatan kerusakan', '-', '-', '-', '-', '-', '-', '-']],
+            theme: 'grid',
+            styles: { fontSize: 7.5, cellPadding: 2, valign: 'top', lineColor: [148, 163, 184], lineWidth: 0.2 },
+            headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', halign: 'center' },
+            columnStyles: {
+              0: { cellWidth: 9, halign: 'center' },
+              1: { cellWidth: 20 },
+              2: { cellWidth: 34 },
+              3: { cellWidth: 30 },
+              4: { cellWidth: 32 },
+              5: { cellWidth: 16, halign: 'center' },
+              6: { cellWidth: 25, halign: 'center' },
+              7: { cellWidth: 56 },
+              8: { cellWidth: 42, halign: 'center' },
+              9: { cellWidth: 42, halign: 'center' }
+            },
+            didParseCell: function (data) {
+              if (data.section === 'body' && rowPhotos[data.row.index]) {
+                const maxCount = Math.max(rowPhotos[data.row.index].before.length, rowPhotos[data.row.index].after.length);
+                if (maxCount > 0) {
+                  data.cell.styles.minCellHeight = maxCount > 3 ? 30 : 16;
+                }
+              }
+            },
+            didDrawCell: function (data) {
+              if (data.section !== 'body' || !rowPhotos[data.row.index]) return;
+              let imgs = null;
+              if (data.column.index === 8) imgs = rowPhotos[data.row.index].before;
+              if (data.column.index === 9) imgs = rowPhotos[data.row.index].after;
+              if (!imgs || !imgs.length) return;
+              imgs.slice(0, 6).forEach((src, i) => {
+                const col = i % 3;
+                const row = Math.floor(i / 3);
+                const x = data.cell.x + 2 + col * 13;
+                const y = data.cell.y + 2 + row * 13;
+                try {
+                  doc.addImage(src, 'JPEG', x, y, 11.5, 11.5);
+                } catch (err) {}
+              });
+            }
+          });
+
+          let finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : 100;
+          if (finalY + 35 > pageH - 10) {
+            doc.addPage([210, 330], 'landscape');
+            finalY = 20;
+          }
+
+          const signLeftX = 75;
+          const signRightX = pageW - 75;
+          const nowShort = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+          doc.setFontSize(8.5);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Mengetahui,', signLeftX, finalY, { align: 'center' });
+          doc.text('Pandeglang, ' + nowShort, signRightX, finalY, { align: 'center' });
+
+          doc.setFont('helvetica', 'bold');
+          doc.text('Kepala Sekolah', signLeftX, finalY + 4.5, { align: 'center' });
+          doc.text('Wakil Kepala Sekolah Bidang Sarpras', signRightX, finalY + 4.5, { align: 'center' });
+
+          const kepsekY = finalY + 22;
+          doc.text(identity.kepsekName || '........................................', signLeftX, kepsekY, { align: 'center' });
+          doc.text(identity.wakaName || '........................................', signRightX, kepsekY, { align: 'center' });
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.text(identity.kepsekNip ? 'NIP. ' + identity.kepsekNip : 'NIP. -', signLeftX, kepsekY + 4.5, { align: 'center' });
+          doc.text(identity.wakaNip ? 'NIP. ' + identity.wakaNip : 'NIP. -', signRightX, kepsekY + 4.5, { align: 'center' });
+
+          doc.save('Laporan_Sarpras_F4_Landscape_' + new Date().toISOString().slice(0, 10) + '.pdf');
+          showToast('PDF F4 Landscape (33 x 21 cm) berhasil diunduh');
+        } catch (err) {
+          buildPrintReport();
+          setTimeout(() => window.print(), 150);
+        }
+      }
+
+      document.getElementById('btn-print').addEventListener('click', generateF4LandscapePDF);
 
       // Supabase Helpers
       function updateSbStatusUI(connected) {
