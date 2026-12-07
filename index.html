@@ -103,16 +103,56 @@
     </nav>
   </header>
 
-  <!-- Print Header -->
-  <div class="print-only max-w-5xl mx-auto px-4 pt-4 pb-2 border-b-2 border-slate-800 mb-4">
-    <h1 class="text-xl font-bold text-slate-900">Laporan Pemeliharaan & Kerusakan Sarana Prasarana</h1>
-    <p id="print-school-name" class="text-base font-semibold text-slate-800">SMAN 6 Pandeglang</p>
-    <p id="print-officials" class="text-xs text-slate-600 mt-0.5"></p>
-    <p id="print-date" class="text-xs text-slate-500 mt-0.5"></p>
-  </div>
+  <!-- Dedicated Formal Print Report (Hanya muncul saat dicetak) -->
+  <section id="print-report-area" class="print-only max-w-5xl mx-auto px-6 py-4 text-slate-900">
+    <div class="flex items-center gap-4 pb-3 border-b-2 border-slate-900 mb-4">
+      <div id="print-logo-box" class="w-14 h-14 flex items-center justify-center shrink-0"></div>
+      <div class="flex-1">
+        <p id="print-school-name" class="text-lg font-bold uppercase tracking-wide text-slate-900">SMAN 6 Pandeglang</p>
+        <h1 class="text-base font-bold text-slate-800">LAPORAN PEMELIHARAAN & KERUSAKAN SARANA PRASARANA</h1>
+        <p id="print-date" class="text-xs text-slate-600 mt-0.5"></p>
+      </div>
+    </div>
+
+    <div id="print-summary-bar" class="grid grid-cols-4 gap-2 mb-4 text-xs"></div>
+
+    <table class="w-full border-collapse border border-slate-400 text-xs mb-8">
+      <thead>
+        <tr class="bg-slate-100 text-slate-900">
+          <th class="border border-slate-400 px-2 py-1.5 text-center w-8">No</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left w-20">Tanggal</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Lokasi / Sarana</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Jenis & Luas</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Komponen Rusak</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-center w-16">Tingkat</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Volume</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-center w-24">Status</th>
+          <th class="border border-slate-400 px-2 py-1.5 text-left">Catatan</th>
+        </tr>
+      </thead>
+      <tbody id="print-table-body"></tbody>
+    </table>
+
+    <div class="grid grid-cols-2 gap-8 pt-4 text-xs break-inside-avoid">
+      <div class="text-center">
+        <p>Mengetahui,</p>
+        <p class="font-semibold">Kepala Sekolah</p>
+        <div class="h-16"></div>
+        <p id="print-sign-kepsek-name" class="font-bold underline">........................................</p>
+        <p id="print-sign-kepsek-nip" class="text-slate-600 mt-0.5">NIP. -</p>
+      </div>
+      <div class="text-center">
+        <p id="print-sign-date">Pandeglang, .......................</p>
+        <p class="font-semibold">Wakil Kepala Sekolah Bidang Sarpras</p>
+        <div class="h-16"></div>
+        <p id="print-sign-waka-name" class="font-bold underline">........................................</p>
+        <p id="print-sign-waka-nip" class="text-slate-600 mt-0.5">NIP. -</p>
+      </div>
+    </div>
+  </section>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+  <main class="no-print flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
 
     <!-- TAB 1: RINGKASAN -->
     <section id="tab-ringkasan" class="tab-panel space-y-5">
@@ -783,7 +823,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
 
         document.getElementById('home-kepsek').textContent = kepsekText;
         document.getElementById('home-wakasarpras').textContent = wakaText;
-        document.getElementById('print-officials').textContent = `Kepala Sekolah: ${kepsekText} | Wakil Sarpras: ${wakaText}`;
+        document.getElementById('print-sign-kepsek-name').textContent = identity.kepsekName || '........................................';
+        document.getElementById('print-sign-kepsek-nip').textContent = identity.kepsekNip ? 'NIP. ' + identity.kepsekNip : 'NIP. -';
+        document.getElementById('print-sign-waka-name').textContent = identity.wakaName || '........................................';
+        document.getElementById('print-sign-waka-nip').textContent = identity.wakaNip ? 'NIP. ' + identity.wakaNip : 'NIP. -';
 
         const defSvg = document.getElementById('default-school-logo');
         const customImg = document.getElementById('custom-school-logo');
@@ -1668,11 +1711,63 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
 
       // Export & Print
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-      document.getElementById('btn-print').addEventListener('click', () => {
-        document.getElementById('print-date').textContent = 'Dicetak pada: ' + new Date().toLocaleDateString('id-ID', {
+      function buildPrintReport() {
+        const nowStr = new Date().toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+        document.getElementById('print-date').textContent = 'Tanggal Cetak: ' + new Date().toLocaleDateString('id-ID', {
           weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         });
-        switchTab('ringkasan');
+        document.getElementById('print-sign-date').textContent = 'Pandeglang, ' + nowStr;
+
+        const logoBox = document.getElementById('print-logo-box');
+        if (identity.logo) {
+          logoBox.innerHTML = `<img src="${identity.logo}" alt="Logo" class="w-14 h-14 object-contain" />`;
+        } else {
+          logoBox.innerHTML = document.getElementById('default-school-logo').outerHTML.replace('w-8 h-8', 'w-12 h-12');
+        }
+
+        const total = state.records.length;
+        const berat = state.records.filter(r => r.severity === 'Berat' && r.status !== 'Selesai').length;
+        const proses = state.records.filter(r => r.status === 'Proses Perbaikan').length;
+        const selesai = state.records.filter(r => r.status === 'Selesai').length;
+
+        document.getElementById('print-summary-bar').innerHTML = `
+          <div class="border border-slate-300 px-2.5 py-1.5 rounded">Lokasi Terdata: <strong>${state.rooms.length}</strong></div>
+          <div class="border border-slate-300 px-2.5 py-1.5 rounded">Total Catatan: <strong>${total}</strong></div>
+          <div class="border border-slate-300 px-2.5 py-1.5 rounded">Rusak Berat Aktif: <strong>${berat}</strong></div>
+          <div class="border border-slate-300 px-2.5 py-1.5 rounded">Proses / Selesai: <strong>${proses} / ${selesai}</strong></div>
+        `;
+
+        const recordsToPrint = getFilteredRecords();
+        const tbody = document.getElementById('print-table-body');
+        if (recordsToPrint.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="border border-slate-400 px-2 py-4 text-center text-slate-500">Belum ada catatan kerusakan yang sesuai filter.</td></tr>';
+        } else {
+          tbody.innerHTML = recordsToPrint.map((rec, idx) => {
+            const room = getRoomById(rec.roomId);
+            const dimText = room.area
+              ? (room.length && room.width ? `${room.type} (${room.length}×${room.width} m / ${room.area} m²)` : `${room.type} (${room.area} m²)`)
+              : room.type;
+            return `
+              <tr>
+                <td class="border border-slate-400 px-2 py-1.5 text-center">${idx + 1}</td>
+                <td class="border border-slate-400 px-2 py-1.5 whitespace-nowrap">${escapeHtml(rec.date)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 font-medium">${escapeHtml(room.name)}</td>
+                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(dimText)}</td>
+                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.component)}</td>
+                <td class="border border-slate-400 px-2 py-1.5 text-center font-semibold">${escapeHtml(rec.severity)}</td>
+                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.volume || '-')}</td>
+                <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHtml(rec.status)}</td>
+                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.notes || '-')}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      document.getElementById('btn-print').addEventListener('click', () => {
+        buildPrintReport();
         setTimeout(() => window.print(), 150);
       });
 
