@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SarprasCare — Pencatatan Pemeliharaan & Kerusakan Sekolah</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      body {
+        background-color: #ffffff;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">SarprasCare</h1>
+          <p class="text-xs text-slate-500 truncate">Pencatatan Pemeliharaan & Kerusakan</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Ekspor CSV</span>
+          <span class="sm:hidden">CSV</span>
+        </button>
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Cetak</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-100">
+      <button type="button" data-tab="ringkasan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap transition">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <span>Ringkasan</span>
+      </button>
+      <button type="button" data-tab="catat" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Catat Kerusakan</span>
+      </button>
+      <button type="button" data-tab="ruangan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>Lokasi & Sarana</span>
+      </button>
+      <button type="button" data-tab="laporan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Rekap</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Print Header -->
+  <div class="print-only max-w-5xl mx-auto px-4 pt-4 pb-2 border-b-2 border-slate-800 mb-4">
+    <h1 class="text-xl font-bold text-slate-900">Laporan Pemeliharaan & Kerusakan Sarana Prasarana</h1>
+    <p id="print-date" class="text-sm text-slate-600 mt-0.5"></p>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- TAB 1: RINGKASAN -->
+    <section id="tab-ringkasan" class="tab-panel space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Total Catatan</span>
+            <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm">
+          <div class="flex items-center justify-between text-rose-600 text-xs font-medium">
+            <span>Rusak Berat</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <p id="kpi-berat" class="text-2xl font-bold text-rose-700 mt-1">0</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
+          <div class="flex items-center justify-between text-amber-700 text-xs font-medium">
+            <span>Proses Perbaikan</span>
+            <i data-lucide="hammer" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <p id="kpi-proses" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm">
+          <div class="flex items-center justify-between text-emerald-700 text-xs font-medium">
+            <span>Selesai</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <p id="kpi-selesai" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Filter & Quick Action Bar -->
+      <div class="no-print bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-search" type="text" placeholder="Cari ruangan, komponen, atau catatan..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+          </div>
+          <div class="flex gap-2">
+            <select id="filter-severity" class="flex-1 sm:flex-none px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">Semua Tingkat</option>
+              <option value="Ringan">Ringan</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Berat">Berat</option>
+            </select>
+            <select id="filter-status" class="flex-1 sm:flex-none px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">Semua Status</option>
+              <option value="Dilaporkan">Dilaporkan</option>
+              <option value="Proses Perbaikan">Proses Perbaikan</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <p id="filter-count" class="text-xs text-slate-500">Menampilkan 0 catatan</p>
+          <div class="flex items-center gap-2">
+            <button id="btn-clear-all" type="button" class="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded hover:bg-rose-50 transition">
+              Kosongkan Data
+            </button>
+            <button id="btn-quick-add" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Catat Baru</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records List -->
+      <div id="records-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: CATAT KERUSAKAN -->
+    <section id="tab-catat" class="tab-panel hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h2 id="form-title" class="text-lg font-bold text-slate-900">Catat Kerusakan Baru</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Isi detail temuan pemeliharaan di lapangan</p>
+          </div>
+          <button id="btn-cancel-edit" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg border border-slate-200">
+            Batal Edit
+          </button>
+        </div>
+
+        <form id="damage-form" class="space-y-4">
+          <input type="hidden" id="edit-record-id" value="" />
+
+          <!-- Ruangan Selection -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-room" class="block text-sm font-medium text-slate-700">Lokasi / Sarana <span class="text-rose-500">*</span></label>
+              <button id="btn-toggle-inline-room" type="button" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Lokasi / Sarana Baru</span>
+              </button>
+            </div>
+            <select id="input-room" required class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="">-- Pilih Ruangan / Fasilitas Sanitasi --</option>
+            </select>
+
+            <!-- Inline Quick Add Room -->
+            <div id="inline-room-box" class="hidden mt-2.5 p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
+              <p class="text-xs font-semibold text-slate-700">Tambah Lokasi / Sarana Cepat</p>
+              <input id="inline-room-name" type="text" placeholder="Nama (mis. Tempat Cuci Tangan / Toilet)" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white" />
+              <div class="grid grid-cols-3 gap-2">
+                <input id="inline-room-length" type="number" step="0.1" min="0" placeholder="Panjang (m)" class="px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white" />
+                <input id="inline-room-width" type="number" step="0.1" min="0" placeholder="Lebar (m)" class="px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white" />
+                <input id="inline-room-area" type="number" step="0.01" min="0" placeholder="Luas (m²)" readonly class="px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-slate-100 text-slate-700 font-medium" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <select id="inline-room-type" class="px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white">
+                  <option value="Toilet / Sanitasi">Toilet / Sanitasi</option>
+                  <option value="Tempat Cuci Tangan / Wastafel">Tempat Cuci Tangan / Wastafel</option>
+                  <option value="Saluran Air / Drainase">Saluran Air / Drainase</option>
+                  <option value="Ruang Kelas">Ruang Kelas</option>
+                  <option value="Lab / Perpustakaan">Lab / Perpustakaan</option>
+                  <option value="Kantor / Ruang Guru">Kantor / Ruang Guru</option>
+                  <option value="Area Umum / Koridor">Area Umum / Koridor</option>
+                </select>
+                <button id="btn-save-inline-room" type="button" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">
+                  Simpan Lokasi
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Komponen yang Rusak -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Komponen yang Rusak <span class="text-rose-500">*</span></label>
+            <div id="component-chips" class="flex flex-wrap gap-2 mb-2">
+              <button type="button" data-comp="Atap / Plafon" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Atap / Plafon</button>
+              <button type="button" data-comp="Ubin / Lantai" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Ubin / Lantai</button>
+              <button type="button" data-comp="Dinding / Cat" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Dinding / Cat</button>
+              <button type="button" data-comp="Pintu / Jendela" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Pintu / Jendela</button>
+              <button type="button" data-comp="Sanitasi / Kran" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Sanitasi / Kran</button>
+              <button type="button" data-comp="Saluran / Pipa Air" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Saluran / Pipa Air</button>
+              <button type="button" data-comp="Kelistrikan / Lampu" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Kelistrikan / Lampu</button>
+              <button type="button" data-comp="Lainnya" class="comp-chip px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Lainnya</button>
+            </div>
+            <input id="input-component" type="text" required placeholder="Pilih di atas atau ketik komponen spesifik..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <!-- Tingkat Kerusakan -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Tingkat Kerusakan <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-sev="Ringan" class="sev-btn py-2.5 px-3 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition text-center">
+                Ringan
+              </button>
+              <button type="button" data-sev="Sedang" class="sev-btn py-2.5 px-3 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition text-center">
+                Sedang
+              </button>
+              <button type="button" data-sev="Berat" class="sev-btn py-2.5 px-3 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition text-center">
+                Berat
+              </button>
+            </div>
+            <input id="input-severity" type="hidden" value="Sedang" />
+          </div>
+
+          <!-- Volume & Status -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="input-volume" class="block text-sm font-medium text-slate-700 mb-1.5">Volume / Estimasi Area Rusak</label>
+              <input id="input-volume" type="text" placeholder="Mis. 4 lembar ubin / 2 m² plafon" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="input-status" class="block text-sm font-medium text-slate-700 mb-1.5">Status Pemeliharaan</label>
+              <select id="input-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Dilaporkan">Dilaporkan</option>
+                <option value="Proses Perbaikan">Proses Perbaikan</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Catatan -->
+          <div>
+            <label for="input-notes" class="block text-sm font-medium text-slate-700 mb-1.5">Catatan Kondisi / Lokasi Spesifik</label>
+            <textarea id="input-notes" rows="3" placeholder="Mis. Bocor di sudut dekat jendela, perlu ganti asbes & cat ulang..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+
+          <!-- Foto Kondisi -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Foto Kondisi (Opsional)</label>
+            <div class="flex items-center gap-3">
+              <label for="input-photo" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition">
+                <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+                <span>Ambil / Pilih Foto</span>
+              </label>
+              <input id="input-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+              <span id="photo-status" class="text-xs text-slate-500">Belum ada foto</span>
+            </div>
+            <div id="photo-preview-wrap" class="hidden mt-2.5 relative inline-block">
+              <img id="photo-preview" src="" alt="Preview foto kerusakan" class="max-h-40 rounded-lg border border-slate-200 object-cover" />
+              <button id="btn-remove-photo" type="button" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span id="btn-submit-text">Simpan Catatan Kerusakan</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA RUANGAN -->
+    <section id="tab-ruangan" class="tab-panel hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Master Lokasi, Bangunan & Sarana Sanitasi</h2>
+          <p class="text-xs text-slate-500">Catat ruangan, toilet, tempat cuci tangan, atau fasilitas lain beserta luas (m²) jika ada.</p>
+        </div>
+        <button id="btn-open-room-modal" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Tambah Lokasi / Sarana</span>
+        </button>
+      </div>
+
+      <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- TAB 4: REKAP & GRAFIK -->
+    <section id="tab-laporan" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Kerusakan per Komponen</h3>
+          <div class="relative h-64">
+            <canvas id="chart-components"></canvas>
+          </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Distribusi Tingkat Kerusakan</h3>
+          <div class="relative h-64">
+            <canvas id="chart-severity"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-900">Ringkasan per Lokasi / Sarana</h3>
+          <span class="text-xs text-slate-500">Diurutkan dari kerusakan terbanyak</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="py-2 pr-3 font-semibold">Lokasi / Sarana</th>
+                <th class="py-2 px-3 font-semibold">Jenis</th>
+                <th class="py-2 px-3 font-semibold text-right">Luas (m²)</th>
+                <th class="py-2 px-3 font-semibold text-center">Aktif</th>
+                <th class="py-2 pl-3 font-semibold text-center">Selesai</th>
+              </tr>
+            </thead>
+            <tbody id="summary-room-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Tambah/Edit Ruangan -->
+  <div id="room-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="room-modal-title" class="text-base font-bold text-slate-900">Tambah Ruangan</h3>
+        <button id="btn-close-room-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="room-form" class="space-y-3">
+        <input type="hidden" id="room-edit-id" value="" />
+        <div>
+          <label for="room-name" class="block text-sm font-medium text-slate-700 mb-1">Nama Lokasi / Sarana <span class="text-rose-500">*</span></label>
+          <input id="room-name" type="text" required placeholder="Mis. Tempat Cuci Tangan Depan 7A / Toilet" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="room-type" class="block text-sm font-medium text-slate-700 mb-1">Jenis</label>
+          <select id="room-type" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Toilet / Sanitasi">Toilet / Sanitasi</option>
+            <option value="Tempat Cuci Tangan / Wastafel">Tempat Cuci Tangan / Wastafel</option>
+            <option value="Saluran Air / Drainase">Saluran Air / Drainase</option>
+            <option value="Ruang Kelas">Ruang Kelas</option>
+            <option value="Lab / Perpustakaan">Lab / Perpustakaan</option>
+            <option value="Kantor / Ruang Guru">Kantor / Ruang Guru</option>
+            <option value="Area Umum / Koridor">Area Umum / Koridor</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="room-length" class="block text-xs font-medium text-slate-700 mb-1">Panjang (m)</label>
+            <input id="room-length" type="number" step="0.1" min="0" placeholder="Mis. 4" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="room-width" class="block text-xs font-medium text-slate-700 mb-1">Lebar (m)</label>
+            <input id="room-width" type="number" step="0.1" min="0" placeholder="Mis. 4" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="room-area" class="block text-xs font-medium text-slate-700 mb-1">Luas (m²)</label>
+            <input id="room-area" type="number" step="0.01" min="0" placeholder="Otomatis" readonly class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-100 text-slate-700 font-semibold focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="room-notes" class="block text-sm font-medium text-slate-700 mb-1">Keterangan Tambahan</label>
+          <input id="room-notes" type="text" placeholder="Mis. Gedung Timur, 4 bilik toilet" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-room-modal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Preview Foto -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full">
+      <button id="btn-close-photo-modal" type="button" class="absolute -top-10 right-0 text-white hover:text-slate-200 flex items-center gap-1 text-sm font-medium">
+        <i data-lucide="x" class="w-5 h-5"></i> Tutup
+      </button>
+      <img id="photo-modal-img" src="" alt="Foto kondisi kerusakan" class="w-full max-h-[80vh] object-contain rounded-xl bg-black" />
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Tersimpan</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'sarprascare_data_v1';
+
+      const defaultData = {
+        rooms: [
+          { id: 'r1', name: 'Toilet Putra Lt. 1', type: 'Toilet / Sanitasi', length: 4, width: 4, area: 16, notes: 'Gedung Barat, 4 bilik' },
+          { id: 'r2', name: 'Ruang Kelas 8B', type: 'Ruang Kelas', length: 7, width: 8, area: 56, notes: 'Lantai 2' },
+          { id: 'r3', name: 'Lab IPA', type: 'Lab / Perpustakaan', length: 9, width: 8, area: 72, notes: 'Gedung Tengah' },
+          { id: 'r4', name: 'Selasar Depan Ruang Guru', type: 'Area Umum / Koridor', length: 15, width: 2, area: 30, notes: 'Akses utama' },
+          { id: 'r5', name: 'Tempat Cuci Tangan Depan Kelas 7A', type: 'Tempat Cuci Tangan / Wastafel', length: 0, width: 0, area: 0, notes: '2 unit wastafel keramik' }
+        ],
+        records: [
+          {
+            id: 'd1',
+            roomId: 'r1',
+            component: 'Ubin / Lantai',
+            severity: 'Berat',
+            volume: '4 lembar ubin (1,2 m²)',
+            status: 'Dilaporkan',
+            notes: 'Ubin di depan bilik 2 & 3 pecah dan licin saat basah, berisiko buat siswa.',
+            date: '2026-12-07',
+            photo: ''
+          },
+          {
+            id: 'd2',
+            roomId: 'r2',
+            component: 'Atap / Plafon',
+            severity: 'Sedang',
+            volume: '2 lembar gypsum',
+            status: 'Proses Perbaikan',
+            notes: 'Plafon sudut kanan depan lembap dan melengkung karena rembesan air hujan.',
+            date: '2026-12-06',
+            photo: ''
+          },
+          {
+            id: 'd3',
+            roomId: 'r1',
+            component: 'Sanitasi / Kran',
+            severity: 'Ringan',
+            volume: '2 unit kran',
+            status: 'Selesai',
+            notes: 'Kran wastafel bocor, sudah diganti baru.',
+            date: '2026-12-04',
+            photo: ''
+          },
+          {
+            id: 'd4',
+            roomId: 'r3',
+            component: 'Pintu / Jendela',
+            severity: 'Sedang',
+            volume: '1 daun jendela',
+            status: 'Dilaporkan',
+            notes: 'Engsel jendela sisi timur berkarat dan sulit dikunci.',
+            date: '2026-12-07',
+            photo: ''
+          }
+        ]
+      };
+
+      let state = loadState();
+      let currentTab = 'ringkasan';
+      let currentPhotoData = '';
+      let confirmCallback = null;
+      let chartComp = null;
+      let chartSev = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.records)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // fallback to default
+        }
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('Penyimpanan penuh, foto mungkin terlalu besar.', true);
+        }
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, isError) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-msg');
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        if (isError) {
+          toast.classList.add('bg-rose-700');
+          toast.classList.remove('bg-slate-900');
+        } else {
+          toast.classList.add('bg-slate-900');
+          toast.classList.remove('bg-rose-700');
+        }
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.classList.toggle('border-emerald-600', active);
+          btn.classList.toggle('text-emerald-700', active);
+          btn.classList.toggle('border-transparent', !active);
+          btn.classList.toggle('text-slate-600', !active);
+        });
+
+        if (tabName === 'laporan') {
+          renderReports();
+        }
+        if (tabName === 'catat') {
+          populateRoomDropdown();
+        }
+        if (tabName === 'ruangan') {
+          renderRooms();
+        }
+        if (tabName === 'ringkasan') {
+          renderSummary();
+        }
+      }
+
+      function getRoomById(roomId) {
+        return state.rooms.find(r => r.id === roomId) || { id: '', name: 'Ruangan Tidak Diketahui', type: '-', area: 0, notes: '' };
+      }
+
+      function severityBadgeClass(sev) {
+        if (sev === 'Berat') return 'bg-rose-50 text-rose-700 border-rose-200';
+        if (sev === 'Sedang') return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-sky-50 text-sky-700 border-sky-200';
+      }
+
+      function statusBadgeClass(status) {
+        if (status === 'Selesai') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (status === 'Proses Perbaikan') return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
+      function getFilteredRecords() {
+        const q = document.getElementById('filter-search').value.trim().toLowerCase();
+        const sev = document.getElementById('filter-severity').value;
+        const status = document.getElementById('filter-status').value;
+
+        return state.records.filter(rec => {
+          const room = getRoomById(rec.roomId);
+          const matchSev = sev === 'all' || rec.severity === sev;
+          const matchStatus = status === 'all' || rec.status === status;
+          const haystack = [room.name, room.type, rec.component, rec.notes, rec.volume, rec.date].join(' ').toLowerCase();
+          const matchQ = !q || haystack.includes(q);
+          return matchSev && matchStatus && matchQ;
+        });
+      }
+
+      function renderSummary() {
+        const total = state.records.length;
+        const berat = state.records.filter(r => r.severity === 'Berat' && r.status !== 'Selesai').length;
+        const proses = state.records.filter(r => r.status === 'Proses Perbaikan').length;
+        const selesai = state.records.filter(r => r.status === 'Selesai').length;
+
+        document.getElementById('kpi-total').textContent = total;
+        document.getElementById('kpi-berat').textContent = berat;
+        document.getElementById('kpi-proses').textContent = proses;
+        document.getElementById('kpi-selesai').textContent = selesai;
+
+        const filtered = getFilteredRecords();
+        document.getElementById('filter-count').textContent = `Menampilkan ${filtered.length} dari ${total} catatan`;
+
+        const container = document.getElementById('records-list');
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">Belum ada catatan kerusakan yang cocok</p>
+              <p class="text-xs text-slate-500">Ubah filter pencarian atau tambah catatan kerusakan baru.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = filtered.map(rec => {
+          const room = getRoomById(rec.roomId);
+          const areaText = room.area ? `${room.area} m²` : 'Sarana/Unit';
+          return `
+            <article class="print-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-slate-300 transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-1.5 flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900">${escapeHtml(room.name)}</span>
+                    <span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(room.type)} • ${escapeHtml(areaText)}</span>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${severityBadgeClass(rec.severity)}">Rusak ${escapeHtml(rec.severity)}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <span class="font-semibold text-slate-800 flex items-center gap-1">
+                      <i data-lucide="wrench" class="w-3.5 h-3.5 text-emerald-600"></i>
+                      ${escapeHtml(rec.component)}
+                    </span>
+                    ${rec.volume ? `<span>Volume: <strong class="text-slate-800">${escapeHtml(rec.volume)}</strong></span>` : ''}
+                    <span class="text-slate-400">${escapeHtml(rec.date)}</span>
+                  </div>
+                  ${rec.notes ? `<p class="text-sm text-slate-600 leading-relaxed pt-0.5">${escapeHtml(rec.notes)}</p>` : ''}
+                </div>
+
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                  <select data-action="status-change" data-id="${escapeHtml(rec.id)}" class="no-print text-xs font-semibold px-2.5 py-1.5 rounded-lg border ${statusBadgeClass(rec.status)} focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                    <option value="Dilaporkan" ${rec.status === 'Dilaporkan' ? 'selected' : ''}>Dilaporkan</option>
+                    <option value="Proses Perbaikan" ${rec.status === 'Proses Perbaikan' ? 'selected' : ''}>Proses Perbaikan</option>
+                    <option value="Selesai" ${rec.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                  </select>
+                  <span class="print-only text-xs font-semibold px-2 py-0.5 rounded border ${statusBadgeClass(rec.status)}">${escapeHtml(rec.status)}</span>
+
+                  <div class="no-print flex items-center gap-1.5">
+                    ${rec.photo ? `
+                      <button type="button" data-action="view-photo" data-id="${escapeHtml(rec.id)}" class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg border border-emerald-200 transition" title="Lihat Foto">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                    <button type="button" data-action="edit-record" data-id="${escapeHtml(rec.id)}" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition" title="Edit Catatan">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="delete-record" data-id="${escapeHtml(rec.id)}" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg border border-slate-200 transition" title="Hapus Catatan">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      }
+
+      function populateRoomDropdown(selectedId) {
+        const select = document.getElementById('input-room');
+        const current = selectedId !== undefined ? selectedId : select.value;
+        select.innerHTML = '<option value="">-- Pilih Ruangan / Lokasi --</option>' +
+          state.rooms.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}${r.area ? ' (' + r.area + ' m²)' : ''}</option>`).join('');
+        if (current) {
+          select.value = current;
+        }
+      }
+
+      function setSeverityUI(sev) {
+        document.getElementById('input-severity').value = sev;
+        document.querySelectorAll('.sev-btn').forEach(btn => {
+          const val = btn.getAttribute('data-sev');
+          const active = val === sev;
+          btn.className = 'sev-btn py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center ';
+          if (active) {
+            if (val === 'Berat') btn.className += 'bg-rose-600 text-white border-rose-600 shadow-sm';
+            else if (val === 'Sedang') btn.className += 'bg-amber-500 text-white border-amber-500 shadow-sm';
+            else btn.className += 'bg-sky-600 text-white border-sky-600 shadow-sm';
+          } else {
+            btn.className += 'border-slate-200 text-slate-700 bg-white hover:bg-slate-50';
+          }
+        });
+      }
+
+      function setComponentChipUI(compVal) {
+        document.querySelectorAll('.comp-chip').forEach(chip => {
+          const active = chip.getAttribute('data-comp') === compVal;
+          chip.classList.toggle('bg-emerald-600', active);
+          chip.classList.toggle('text-white', active);
+          chip.classList.toggle('border-emerald-600', active);
+          chip.classList.toggle('bg-white', !active);
+          chip.classList.toggle('text-slate-700', !active);
+          chip.classList.toggle('border-slate-200', !active);
+        });
+      }
+
+      function resetDamageForm() {
+        document.getElementById('damage-form').reset();
+        document.getElementById('edit-record-id').value = '';
+        document.getElementById('form-title').textContent = 'Catat Kerusakan Baru';
+        document.getElementById('btn-submit-text').textContent = 'Simpan Catatan Kerusakan';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        setSeverityUI('Sedang');
+        setComponentChipUI('');
+        clearPhotoPreview();
+      }
+
+      function clearPhotoPreview() {
+        currentPhotoData = '';
+        document.getElementById('input-photo').value = '';
+        document.getElementById('photo-preview').src = '';
+        document.getElementById('photo-preview-wrap').classList.add('hidden');
+        document.getElementById('photo-status').textContent = 'Belum ada foto';
+      }
+
+      function renderRooms() {
+        const grid = document.getElementById('rooms-grid');
+        if (state.rooms.length === 0) {
+          grid.innerHTML = '<p class="text-sm text-slate-500 col-span-full text-center py-8 bg-white rounded-xl border border-slate-200">Belum ada data ruangan. Klik "Tambah Ruangan" untuk memulai.</p>';
+          return;
+        }
+        grid.innerHTML = state.rooms.map(room => {
+          const activeCount = state.records.filter(r => r.roomId === room.id && r.status !== 'Selesai').length;
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">${escapeHtml(room.name)}</h3>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${activeCount > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
+                    ${activeCount > 0 ? activeCount + ' perlu perbaikan' : 'Kondisi baik'}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">${escapeHtml(room.type)}${room.area ? ' • ' + (room.length && room.width ? room.length + '×' + room.width + ' m (' : 'Luas: ') + '<strong class="text-slate-700">' + room.area + ' m²</strong>' + (room.length && room.width ? ')' : '') : ''}</p>
+                ${room.notes ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg">${escapeHtml(room.notes)}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                <button type="button" data-action="edit-room" data-id="${escapeHtml(room.id)}" class="px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">Edit</button>
+                <button type="button" data-action="delete-room" data-id="${escapeHtml(room.id)}" class="px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderReports() {
+        const compCounts = {};
+        const sevCounts = { Ringan: 0, Sedang: 0, Berat: 0 };
+
+        state.records.forEach(r => {
+          const c = r.component || 'Lainnya';
+          compCounts[c] = (compCounts[c] || 0) + 1;
+          if (sevCounts[r.severity] !== undefined) {
+            sevCounts[r.severity] += 1;
+          }
+        });
+
+        const compLabels = Object.keys(compCounts);
+        const compValues = Object.values(compCounts);
+
+        if (chartComp) chartComp.destroy();
+        chartComp = new Chart(document.getElementById('chart-components'), {
+          type: 'bar',
+          data: {
+            labels: compLabels.length ? compLabels : ['Belum ada data'],
+            datasets: [{
+              label: 'Jumlah Laporan',
+              data: compValues.length ? compValues : [0],
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        });
+
+        if (chartSev) chartSev.destroy();
+        chartSev = new Chart(document.getElementById('chart-severity'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Ringan', 'Sedang', 'Berat'],
+            datasets: [{
+              data: [sevCounts.Ringan, sevCounts.Sedang, sevCounts.Berat],
+              backgroundColor: ['#0284c7', '#f59e0b', '#e11d48'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+          }
+        });
+
+        const tbody = document.getElementById('summary-room-table');
+        const rows = state.rooms.map(room => {
+          const active = state.records.filter(r => r.roomId === room.id && r.status !== 'Selesai').length;
+          const done = state.records.filter(r => r.roomId === room.id && r.status === 'Selesai').length;
+          return { room, active, done };
+        }).sort((a, b) => b.active - a.active);
+
+        tbody.innerHTML = rows.map(item => `
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(item.room.name)}</td>
+            <td class="py-2.5 px-3 text-slate-600 text-xs">${escapeHtml(item.room.type)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${item.room.area || 0}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full ${item.active > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-500'}">${item.active}</span>
+            </td>
+            <td class="py-2.5 pl-3 text-center">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">${item.done}</span>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function exportCSV() {
+        const headers = ['Tanggal', 'Ruangan', 'Jenis Bangunan', 'Luas (m2)', 'Komponen Rusak', 'Tingkat Kerusakan', 'Volume Rusak', 'Status', 'Catatan'];
+        const rows = state.records.map(rec => {
+          const room = getRoomById(rec.roomId);
+          return [
+            rec.date,
+            room.name,
+            room.type,
+            room.area || 0,
+            rec.component,
+            rec.severity,
+            rec.volume || '',
+            rec.status,
+            (rec.notes || '').replace(/\r?\n/g, ' ')
+          ].map(val => '"' + String(val).replace(/"/g, '""') + '"').join(',');
+        });
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Laporan_Pemeliharaan_Sarpras_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('File CSV berhasil diunduh');
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('btn-quick-add').addEventListener('click', () => {
+        resetDamageForm();
+        switchTab('catat');
+      });
+
+      document.getElementById('filter-search').addEventListener('input', renderSummary);
+      document.getElementById('filter-severity').addEventListener('change', renderSummary);
+      document.getElementById('filter-status').addEventListener('change', renderSummary);
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        openConfirm('Kosongkan Semua Catatan?', 'Semua catatan kerusakan akan dihapus agar siap untuk pendataan baru. Data ruangan tetap tersimpan.', () => {
+          state.records = [];
+          saveState();
+          renderSummary();
+          showToast('Semua catatan kerusakan dikosongkan');
+        });
+      });
+
+      document.getElementById('records-list').addEventListener('change', (e) => {
+        const target = e.target;
+        if (target.getAttribute('data-action') === 'status-change') {
+          const id = target.getAttribute('data-id');
+          const rec = state.records.find(r => r.id === id);
+          if (rec) {
+            rec.status = target.value;
+            saveState();
+            renderSummary();
+            showToast('Status diperbarui ke ' + rec.status);
+          }
+        }
+      });
+
+      document.getElementById('records-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const rec = state.records.find(r => r.id === id);
+        if (!rec) return;
+
+        if (action === 'delete-record') {
+          openConfirm('Hapus Catatan?', 'Catatan kerusakan ini akan dihapus permanen.', () => {
+            state.records = state.records.filter(r => r.id !== id);
+            saveState();
+            renderSummary();
+            showToast('Catatan dihapus');
+          });
+        } else if (action === 'edit-record') {
+          switchTab('catat');
+          document.getElementById('edit-record-id').value = rec.id;
+          document.getElementById('form-title').textContent = 'Edit Catatan Kerusakan';
+          document.getElementById('btn-submit-text').textContent = 'Perbarui Catatan';
+          document.getElementById('btn-cancel-edit').classList.remove('hidden');
+          populateRoomDropdown(rec.roomId);
+          document.getElementById('input-component').value = rec.component;
+          setComponentChipUI(rec.component);
+          setSeverityUI(rec.severity);
+          document.getElementById('input-volume').value = rec.volume || '';
+          document.getElementById('input-status').value = rec.status;
+          document.getElementById('input-notes').value = rec.notes || '';
+          if (rec.photo) {
+            currentPhotoData = rec.photo;
+            document.getElementById('photo-preview').src = rec.photo;
+            document.getElementById('photo-preview-wrap').classList.remove('hidden');
+            document.getElementById('photo-status').textContent = 'Foto terlampir';
+          } else {
+            clearPhotoPreview();
+          }
+        } else if (action === 'view-photo' && rec.photo) {
+          document.getElementById('photo-modal-img').src = rec.photo;
+          document.getElementById('photo-modal').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+        resetDamageForm();
+        switchTab('ringkasan');
+      });
+
+      document.querySelectorAll('.comp-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const val = chip.getAttribute('data-comp');
+          document.getElementById('input-component').value = val;
+          setComponentChipUI(val);
+        });
+      });
+
+      document.getElementById('input-component').addEventListener('input', (e) => {
+        setComponentChipUI(e.target.value.trim());
+      });
+
+      document.querySelectorAll('.sev-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setSeverityUI(btn.getAttribute('data-sev'));
+        });
+      });
+
+      // Inline Add Room inside Form
+      document.getElementById('btn-toggle-inline-room').addEventListener('click', () => {
+        document.getElementById('inline-room-box').classList.toggle('hidden');
+      });
+
+      function bindAutoArea(lenId, widId, areaId) {
+        const lenEl = document.getElementById(lenId);
+        const widEl = document.getElementById(widId);
+        const areaEl = document.getElementById(areaId);
+        function calc() {
+          const p = parseFloat(lenEl.value) || 0;
+          const l = parseFloat(widEl.value) || 0;
+          areaEl.value = (p > 0 && l > 0) ? Number((p * l).toFixed(2)) : '';
+        }
+        lenEl.addEventListener('input', calc);
+        widEl.addEventListener('input', calc);
+      }
+      bindAutoArea('inline-room-length', 'inline-room-width', 'inline-room-area');
+      bindAutoArea('room-length', 'room-width', 'room-area');
+
+      document.getElementById('btn-save-inline-room').addEventListener('click', () => {
+        const name = document.getElementById('inline-room-name').value.trim();
+        const length = parseFloat(document.getElementById('inline-room-length').value) || 0;
+        const width = parseFloat(document.getElementById('inline-room-width').value) || 0;
+        const area = (length > 0 && width > 0) ? Number((length * width).toFixed(2)) : (parseFloat(document.getElementById('inline-room-area').value) || 0);
+        const type = document.getElementById('inline-room-type').value;
+        if (!name) {
+          showToast('Nama lokasi/sarana wajib diisi', true);
+          return;
+        }
+        const newRoom = { id: uid('r'), name, type, length, width, area, notes: '' };
+        state.rooms.unshift(newRoom);
+        saveState();
+        populateRoomDropdown(newRoom.id);
+        document.getElementById('inline-room-name').value = '';
+        document.getElementById('inline-room-length').value = '';
+        document.getElementById('inline-room-width').value = '';
+        document.getElementById('inline-room-area').value = '';
+        document.getElementById('inline-room-box').classList.add('hidden');
+        showToast('Lokasi "' + name + '" ditambahkan');
+      });
+
+      // Photo compression
+      document.getElementById('input-photo').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 800;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            currentPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+            document.getElementById('photo-preview').src = currentPhotoData;
+            document.getElementById('photo-preview-wrap').classList.remove('hidden');
+            document.getElementById('photo-status').textContent = 'Foto siap disimpan';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-remove-photo').addEventListener('click', clearPhotoPreview);
+
+      document.getElementById('damage-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('edit-record-id').value;
+        const roomId = document.getElementById('input-room').value;
+        const component = document.getElementById('input-component').value.trim();
+        const severity = document.getElementById('input-severity').value;
+        const volume = document.getElementById('input-volume').value.trim();
+        const status = document.getElementById('input-status').value;
+        const notes = document.getElementById('input-notes').value.trim();
+
+        if (!roomId || !component) {
+          showToast('Pilih ruangan dan isi komponen yang rusak', true);
+          return;
+        }
+
+        if (editId) {
+          const idx = state.records.findIndex(r => r.id === editId);
+          if (idx !== -1) {
+            state.records[idx] = {
+              ...state.records[idx],
+              roomId,
+              component,
+              severity,
+              volume,
+              status,
+              notes,
+              photo: currentPhotoData
+            };
+          }
+          showToast('Catatan kerusakan diperbarui');
+        } else {
+          state.records.unshift({
+            id: uid('d'),
+            roomId,
+            component,
+            severity,
+            volume,
+            status,
+            notes,
+            date: new Date().toISOString().slice(0, 10),
+            photo: currentPhotoData
+          });
+          showToast('Catatan kerusakan berhasil disimpan');
+        }
+
+        saveState();
+        resetDamageForm();
+        switchTab('ringkasan');
+      });
+
+      // Rooms Modal & CRUD
+      function openRoomModal(room) {
+        document.getElementById('room-edit-id').value = room ? room.id : '';
+        document.getElementById('room-modal-title').textContent = room ? 'Edit Lokasi / Sarana' : 'Tambah Lokasi / Sarana';
+        document.getElementById('room-name').value = room ? room.name : '';
+        document.getElementById('room-type').value = room ? room.type : 'Toilet / Sanitasi';
+        document.getElementById('room-length').value = room ? (room.length || '') : '';
+        document.getElementById('room-width').value = room ? (room.width || '') : '';
+        document.getElementById('room-area').value = room ? (room.area || '') : '';
+        document.getElementById('room-notes').value = room ? (room.notes || '') : '';
+        document.getElementById('room-modal').classList.remove('hidden');
+      }
+
+      function closeRoomModal() {
+        document.getElementById('room-modal').classList.add('hidden');
+      }
+
+      document.getElementById('btn-open-room-modal').addEventListener('click', () => openRoomModal(null));
+      document.getElementById('btn-close-room-modal').addEventListener('click', closeRoomModal);
+      document.getElementById('btn-cancel-room-modal').addEventListener('click', closeRoomModal);
+
+      document.getElementById('room-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('room-edit-id').value;
+        const name = document.getElementById('room-name').value.trim();
+        const type = document.getElementById('room-type').value;
+        const length = parseFloat(document.getElementById('room-length').value) || 0;
+        const width = parseFloat(document.getElementById('room-width').value) || 0;
+        const area = (length > 0 && width > 0) ? Number((length * width).toFixed(2)) : (parseFloat(document.getElementById('room-area').value) || 0);
+        const notes = document.getElementById('room-notes').value.trim();
+
+        if (!name) return;
+
+        if (id) {
+          const idx = state.rooms.findIndex(r => r.id === id);
+          if (idx !== -1) {
+            state.rooms[idx] = { ...state.rooms[idx], name, type, length, width, area, notes };
+          }
+          showToast('Data lokasi diperbarui');
+        } else {
+          state.rooms.unshift({ id: uid('r'), name, type, length, width, area, notes });
+          showToast('Lokasi baru ditambahkan');
+        }
+        saveState();
+        closeRoomModal();
+        renderRooms();
+        populateRoomDropdown();
+      });
+
+      document.getElementById('rooms-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const room = state.rooms.find(r => r.id === id);
+        if (!room) return;
+
+        if (action === 'edit-room') {
+          openRoomModal(room);
+        } else if (action === 'delete-room') {
+          const linkedCount = state.records.filter(r => r.roomId === id).length;
+          const msg = linkedCount > 0
+            ? `Lokasi "${room.name}" memiliki ${linkedCount} catatan kerusakan terkait. Menghapus lokasi ini juga akan menghapus ${linkedCount} catatan tersebut.`
+            : `Lokasi "${room.name}" akan dihapus dari daftar master.`;
+          openConfirm('Hapus Lokasi & Catatan Terkait?', msg, () => {
+            state.rooms = state.rooms.filter(r => r.id !== id);
+            state.records = state.records.filter(r => r.roomId !== id);
+            saveState();
+            renderRooms();
+            renderSummary();
+            populateRoomDropdown();
+            showToast(linkedCount > 0 ? `Lokasi dan ${linkedCount} catatan terkait dihapus` : 'Lokasi dihapus');
+          });
+        }
+      });
+
+      // Confirm Modal buttons
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      // Photo Modal close
+      document.getElementById('btn-close-photo-modal').addEventListener('click', () => {
+        document.getElementById('photo-modal').classList.add('hidden');
+      });
+
+      // Export & Print
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-print').addEventListener('click', () => {
+        document.getElementById('print-date').textContent = 'Dicetak pada: ' + new Date().toLocaleDateString('id-ID', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+        switchTab('ringkasan');
+        setTimeout(() => window.print(), 150);
+      });
+
+      // Init
+      setSeverityUI('Sedang');
+      populateRoomDropdown();
+      renderSummary();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
