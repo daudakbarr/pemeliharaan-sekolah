@@ -472,6 +472,45 @@
             </select>
           </div>
 
+          <!-- Detail Perbaikan (muncul otomatis saat status Selesai) -->
+          <div id="repair-details-box" class="hidden p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="hammer" class="w-4 h-4 text-amber-600"></i>
+              <p class="text-xs font-bold text-slate-800 uppercase tracking-wide">Detail Pelaksanaan Perbaikan</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-repair-start" class="block text-xs font-medium text-slate-700 mb-1">Tanggal Mulai Perbaikan</label>
+                <input id="input-repair-start" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="input-repair-end" class="block text-xs font-medium text-slate-700 mb-1">Tanggal Selesai Perbaikan</label>
+                <input id="input-repair-end" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="input-funding-source" class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana</label>
+                <select id="input-funding-source" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="">-- Pilih Dana --</option>
+                  <option value="BOS">BOS</option>
+                  <option value="BOPD / APBD">BOPD / APBD</option>
+                  <option value="Komite">Komite</option>
+                  <option value="Kas Sekolah">Kas Sekolah</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-repair-cost" class="block text-xs font-medium text-slate-700 mb-1">Biaya Realisasi (Rp)</label>
+                <input id="input-repair-cost" type="number" min="0" placeholder="Mis. 250000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="input-technician" class="block text-xs font-medium text-slate-700 mb-1">Pelaksana / Teknisi</label>
+                <input id="input-technician" type="text" placeholder="Mis. Pak Budi / Tukang" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+          </div>
+
           <div class="pt-2">
             <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i data-lucide="save" class="w-4 h-4"></i>
@@ -766,6 +805,11 @@ CREATE TABLE IF NOT EXISTS sarpras_records (
   notes TEXT DEFAULT '',
   date TEXT NOT NULL,
   photo TEXT DEFAULT '',
+  repair_start_date TEXT DEFAULT '',
+  repair_end_date TEXT DEFAULT '',
+  funding_source TEXT DEFAULT '',
+  repair_cost NUMERIC DEFAULT 0,
+  technician TEXT DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -790,6 +834,60 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON TABLE sarpras_rooms, sarpras_records, sarpras_identity TO anon, authenticated;
 ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sarpras_identity;</pre>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Perbaikan (Saat Ubah Status ke Proses / Selesai) -->
+  <div id="repair-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="repair-modal-title" class="text-base font-bold text-slate-900">Detail Perbaikan</h3>
+          <p class="text-xs text-slate-500">Lengkapi data pelaksanaan perbaikan untuk arsip & SPJ.</p>
+        </div>
+        <button id="btn-close-repair-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="repair-modal-form" class="space-y-3">
+        <input type="hidden" id="rm-record-id" value="" />
+        <input type="hidden" id="rm-target-status" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rm-start" class="block text-xs font-medium text-slate-700 mb-1">Tgl Mulai</label>
+            <input id="rm-start" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label for="rm-end" class="block text-xs font-medium text-slate-700 mb-1">Tgl Selesai</label>
+            <input id="rm-end" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rm-funding" class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana</label>
+            <select id="rm-funding" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="">-- Pilih Dana --</option>
+              <option value="BOS">BOS</option>
+              <option value="BOPD / APBD">BOPD / APBD</option>
+              <option value="Komite">Komite</option>
+              <option value="Kas Sekolah">Kas Sekolah</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label for="rm-cost" class="block text-xs font-medium text-slate-700 mb-1">Biaya (Rp)</label>
+            <input id="rm-cost" type="number" min="0" placeholder="Mis. 250000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label for="rm-tech" class="block text-xs font-medium text-slate-700 mb-1">Pelaksana / Teknisi</label>
+          <input id="rm-tech" type="text" placeholder="Mis. Penjaga Sekolah / Teknisi" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-repair-modal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Simpan Status</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1177,6 +1275,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                     <span class="text-slate-400">${escapeHtml(rec.date)}</span>
                   </div>
                   ${rec.notes ? `<p class="text-sm text-slate-600 leading-relaxed pt-0.5">${escapeHtml(rec.notes)}</p>` : ''}
+                  ${(rec.status === 'Selesai' && (rec.repairStartDate || rec.repairEndDate || rec.fundingSource || rec.repairCost || rec.technician)) ? `
+                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 bg-amber-50/70 border border-amber-200/80 rounded-lg px-2.5 py-1.5">
+                      ${(rec.repairStartDate || rec.repairEndDate) ? `<span>Tgl Perbaikan: <strong>${escapeHtml(rec.repairStartDate || '-')}</strong> s/d <strong>${escapeHtml(rec.repairEndDate || '-')}</strong></span>` : ''}
+                      ${rec.fundingSource ? `<span>Dana: <strong>${escapeHtml(rec.fundingSource)}</strong></span>` : ''}
+                      ${rec.repairCost ? `<span>Biaya: <strong>Rp ${Number(rec.repairCost).toLocaleString('id-ID')}</strong></span>` : ''}
+                      ${rec.technician ? `<span>Pelaksana: <strong>${escapeHtml(rec.technician)}</strong></span>` : ''}
+                    </div>
+                  ` : ''}
                 </div>
 
                 <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
@@ -1299,6 +1405,18 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         return selected.join(', ');
       }
 
+      function toggleRepairDetailsBox() {
+        const st = document.getElementById('input-status').value;
+        const box = document.getElementById('repair-details-box');
+        if (st === 'Selesai') {
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('input-status').addEventListener('change', toggleRepairDetailsBox);
+
       function resetDamageForm() {
         document.getElementById('damage-form').reset();
         document.getElementById('edit-record-id').value = '';
@@ -1307,6 +1425,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         document.getElementById('btn-cancel-edit').classList.add('hidden');
         setSeverityUI('Sedang');
         setComponentCheckboxesUI('');
+        toggleRepairDetailsBox();
         clearPhotoPreview();
       }
 
@@ -1471,7 +1590,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       }
 
       function exportCSV() {
-        const headers = ['Tanggal', 'Ruangan', 'Jenis Bangunan', 'Luas (m2)', 'Komponen Rusak', 'Tingkat Kerusakan', 'Volume Rusak', 'Status', 'Catatan'];
+        const headers = ['Tanggal Lapor', 'Ruangan / Sarana', 'Jenis', 'Luas (m2)', 'Komponen Rusak', 'Tingkat Kerusakan', 'Status', 'Tgl Mulai Perbaikan', 'Tgl Selesai Perbaikan', 'Sumber Dana', 'Biaya (Rp)', 'Pelaksana / Teknisi', 'Catatan'];
         const rows = state.records.map(rec => {
           const room = getRoomById(rec.roomId);
           return [
@@ -1481,8 +1600,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             room.area || 0,
             rec.component,
             rec.severity,
-            rec.volume || '',
             rec.status,
+            rec.repairStartDate || '',
+            rec.repairEndDate || '',
+            rec.fundingSource || '',
+            rec.repairCost || 0,
+            rec.technician || '',
             (rec.notes || '').replace(/\r?\n/g, ' ')
           ].map(val => '"' + String(val).replace(/"/g, '""') + '"').join(',');
         });
@@ -1537,17 +1660,63 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         });
       });
 
+      function openRepairModal(rec, targetStatus) {
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('rm-record-id').value = rec.id;
+        document.getElementById('rm-target-status').value = targetStatus;
+        document.getElementById('repair-modal-title').textContent = 'Detail ' + targetStatus;
+        document.getElementById('rm-start').value = rec.repairStartDate || today;
+        document.getElementById('rm-end').value = rec.repairEndDate || (targetStatus === 'Selesai' ? today : '');
+        document.getElementById('rm-funding').value = rec.fundingSource || '';
+        document.getElementById('rm-cost').value = rec.repairCost || '';
+        document.getElementById('rm-tech').value = rec.technician || '';
+        document.getElementById('repair-modal').classList.remove('hidden');
+      }
+
+      function closeRepairModal() {
+        document.getElementById('repair-modal').classList.add('hidden');
+        renderSummary();
+      }
+
+      document.getElementById('btn-close-repair-modal').addEventListener('click', closeRepairModal);
+      document.getElementById('btn-cancel-repair-modal').addEventListener('click', closeRepairModal);
+
+      document.getElementById('repair-modal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('rm-record-id').value;
+        const targetStatus = document.getElementById('rm-target-status').value;
+        const rec = state.records.find(r => r.id === id);
+        if (rec) {
+          rec.status = targetStatus;
+          rec.repairStartDate = document.getElementById('rm-start').value;
+          rec.repairEndDate = document.getElementById('rm-end').value;
+          rec.fundingSource = document.getElementById('rm-funding').value;
+          rec.repairCost = parseFloat(document.getElementById('rm-cost').value) || 0;
+          rec.technician = document.getElementById('rm-tech').value.trim();
+          saveState();
+          renderSummary();
+          await sbSyncRecord(rec);
+          showToast('Status & detail perbaikan disimpan');
+        }
+        document.getElementById('repair-modal').classList.add('hidden');
+      });
+
       async function handleRecordStatusChange(e) {
         const target = e.target;
         if (target.getAttribute('data-action') === 'status-change') {
           const id = target.getAttribute('data-id');
           const rec = state.records.find(r => r.id === id);
           if (rec) {
-            rec.status = target.value;
-            saveState();
-            renderSummary();
-            await sbSyncRecord(rec);
-            showToast('Status diperbarui ke ' + rec.status);
+            const newStatus = target.value;
+            if (newStatus === 'Selesai') {
+              openRepairModal(rec, newStatus);
+            } else {
+              rec.status = newStatus;
+              saveState();
+              renderSummary();
+              await sbSyncRecord(rec);
+              showToast('Status diperbarui ke ' + rec.status);
+            }
           }
         }
       }
@@ -1581,6 +1750,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           setComponentCheckboxesUI(rec.component);
           setSeverityUI(rec.severity);
           document.getElementById('input-status').value = rec.status;
+          toggleRepairDetailsBox();
+          document.getElementById('input-repair-start').value = rec.repairStartDate || '';
+          document.getElementById('input-repair-end').value = rec.repairEndDate || '';
+          document.getElementById('input-funding-source').value = rec.fundingSource || '';
+          document.getElementById('input-repair-cost').value = rec.repairCost || '';
+          document.getElementById('input-technician').value = rec.technician || '';
           document.getElementById('input-notes').value = rec.notes || '';
           if (rec.photo) {
             currentPhotoData = rec.photo;
@@ -1709,6 +1884,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         const volume = '';
         const status = document.getElementById('input-status').value;
         const notes = document.getElementById('input-notes').value.trim();
+        const repairStartDate = (status === 'Selesai') ? document.getElementById('input-repair-start').value : '';
+        const repairEndDate = (status === 'Selesai') ? document.getElementById('input-repair-end').value : '';
+        const fundingSource = (status === 'Selesai') ? document.getElementById('input-funding-source').value : '';
+        const repairCost = (status === 'Selesai') ? (parseFloat(document.getElementById('input-repair-cost').value) || 0) : 0;
+        const technician = (status === 'Selesai') ? document.getElementById('input-technician').value.trim() : '';
 
         if (!roomId || !component) {
           showToast('Pilih lokasi dan centang minimal satu komponen yang rusak', true);
@@ -1727,6 +1907,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
               volume,
               status,
               notes,
+              repairStartDate,
+              repairEndDate,
+              fundingSource,
+              repairCost,
+              technician,
               photo: currentPhotoData
             };
             targetRecord = state.records[idx];
@@ -1741,6 +1926,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             volume,
             status,
             notes,
+            repairStartDate,
+            repairEndDate,
+            fundingSource,
+            repairCost,
+            technician,
             date: new Date().toISOString().slice(0, 10),
             photo: currentPhotoData
           };
@@ -1904,7 +2094,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
                 <td class="border border-slate-400 px-2 py-1.5 text-center font-semibold">${escapeHtml(rec.severity)}</td>
                 <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.volume || '-')}</td>
                 <td class="border border-slate-400 px-2 py-1.5 text-center">${escapeHtml(rec.status)}</td>
-                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.notes || '-')}</td>
+                <td class="border border-slate-400 px-2 py-1.5">${escapeHtml(rec.notes || '-')}${(rec.status === 'Selesai' && (rec.fundingSource || rec.repairCost || rec.technician || rec.repairEndDate)) ? `<div class="mt-1 text-[10px] text-slate-600">[Perbaikan: ${escapeHtml(rec.repairStartDate || '-')} s/d ${escapeHtml(rec.repairEndDate || '-')} | Dana: ${escapeHtml(rec.fundingSource || '-')} | Biaya: Rp ${Number(rec.repairCost || 0).toLocaleString('id-ID')} | Pelaksana: ${escapeHtml(rec.technician || '-')}]</div>` : ''}</td>
               </tr>
             `;
           }).join('');
@@ -1963,7 +2153,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             status: d.status,
             notes: d.notes || '',
             date: d.date,
-            photo: d.photo || ''
+            photo: d.photo || '',
+            repairStartDate: d.repair_start_date || '',
+            repairEndDate: d.repair_end_date || '',
+            fundingSource: d.funding_source || '',
+            repairCost: Number(d.repair_cost) || 0,
+            technician: d.technician || ''
           }));
           saveState();
           populateRoomDropdown();
@@ -2033,7 +2228,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             status: rec.status,
             notes: rec.notes || '',
             date: rec.date,
-            photo: rec.photo || ''
+            photo: rec.photo || '',
+            repair_start_date: rec.repairStartDate || '',
+            repair_end_date: rec.repairEndDate || '',
+            funding_source: rec.fundingSource || '',
+            repair_cost: rec.repairCost || 0,
+            technician: rec.technician || ''
           });
           if (error) throw error;
         } catch (err) {
