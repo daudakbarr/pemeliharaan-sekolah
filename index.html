@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -52,6 +53,11 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-supabase-settings" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 transition">
+          <span id="sb-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="sb-status-label" class="hidden sm:inline">Mode Lokal</span>
+          <span class="sm:hidden">Sync</span>
+        </button>
         <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Ekspor CSV</span>
@@ -446,6 +452,89 @@
     </div>
   </div>
 
+  <!-- Modal Pengaturan Supabase -->
+  <div id="supabase-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Koneksi Supabase (Multi-Perangkat)</h3>
+            <p class="text-xs text-slate-500">Hubungkan agar semua staf Sarpras melihat data yang sama secara langsung.</p>
+          </div>
+        </div>
+        <button id="btn-close-sb-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="supabase-form" class="space-y-3">
+        <div>
+          <label for="sb-url" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="sb-url" type="url" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="sb-key" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+          <input id="sb-key" type="password" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button id="btn-sb-disconnect" type="button" class="hidden px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200">
+              Putuskan
+            </button>
+            <button id="btn-sb-push-local" type="button" class="hidden px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded-lg border border-emerald-200">
+              Upload Data Lokal
+            </button>
+          </div>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
+            Simpan & Hubungkan
+          </button>
+        </div>
+      </form>
+
+      <div class="border-t border-slate-200 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-700">1. Jalankan SQL ini di Supabase SQL Editor (sekali saja):</p>
+          <button id="btn-copy-sql" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md border border-emerald-200">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Salin SQL</span>
+          </button>
+        </div>
+        <pre id="sb-sql-code" class="text-[11px] leading-relaxed bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto select-all">CREATE TABLE IF NOT EXISTS sarpras_rooms (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  length NUMERIC DEFAULT 0,
+  width NUMERIC DEFAULT 0,
+  area NUMERIC DEFAULT 0,
+  notes TEXT DEFAULT '',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS sarpras_records (
+  id TEXT PRIMARY KEY,
+  room_id TEXT REFERENCES sarpras_rooms(id) ON DELETE CASCADE,
+  component TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  volume TEXT DEFAULT '',
+  status TEXT NOT NULL,
+  notes TEXT DEFAULT '',
+  date TEXT NOT NULL,
+  photo TEXT DEFAULT '',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE sarpras_rooms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sarpras_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public access rooms" ON sarpras_rooms FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access records" ON sarpras_records FOR ALL USING (true) WITH CHECK (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</pre>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
     <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
@@ -455,6 +544,9 @@
   <script>
     (function () {
       const STORAGE_KEY = 'sarprascare_data_v1';
+      const SB_CONFIG_KEY = 'sarprascare_sb_config_v1';
+      let sbClient = null;
+      let sbChannel = null;
 
       const defaultData = {
         rooms: [
@@ -931,15 +1023,23 @@
       document.getElementById('filter-status').addEventListener('change', renderSummary);
 
       document.getElementById('btn-clear-all').addEventListener('click', () => {
-        openConfirm('Kosongkan Semua Catatan?', 'Semua catatan kerusakan akan dihapus agar siap untuk pendataan baru. Data ruangan tetap tersimpan.', () => {
+        openConfirm('Kosongkan Semua Catatan?', 'Semua catatan kerusakan akan dihapus agar siap untuk pendataan baru. Data ruangan tetap tersimpan.', async () => {
           state.records = [];
           saveState();
           renderSummary();
+          if (sbClient) {
+            try {
+              await sbClient.from('sarpras_records').delete().neq('id', '');
+            } catch (err) {
+              showToast('Gagal mengosongkan data di Supabase', true);
+              return;
+            }
+          }
           showToast('Semua catatan kerusakan dikosongkan');
         });
       });
 
-      document.getElementById('records-list').addEventListener('change', (e) => {
+      document.getElementById('records-list').addEventListener('change', async (e) => {
         const target = e.target;
         if (target.getAttribute('data-action') === 'status-change') {
           const id = target.getAttribute('data-id');
@@ -948,6 +1048,7 @@
             rec.status = target.value;
             saveState();
             renderSummary();
+            await sbSyncRecord(rec);
             showToast('Status diperbarui ke ' + rec.status);
           }
         }
@@ -962,10 +1063,11 @@
         if (!rec) return;
 
         if (action === 'delete-record') {
-          openConfirm('Hapus Catatan?', 'Catatan kerusakan ini akan dihapus permanen.', () => {
+          openConfirm('Hapus Catatan?', 'Catatan kerusakan ini akan dihapus permanen.', async () => {
             state.records = state.records.filter(r => r.id !== id);
             saveState();
             renderSummary();
+            await sbDeleteRecord(id);
             showToast('Catatan dihapus');
           });
         } else if (action === 'edit-record') {
@@ -1038,7 +1140,7 @@
       bindAutoArea('inline-room-length', 'inline-room-width', 'inline-room-area');
       bindAutoArea('room-length', 'room-width', 'room-area');
 
-      document.getElementById('btn-save-inline-room').addEventListener('click', () => {
+      document.getElementById('btn-save-inline-room').addEventListener('click', async () => {
         const name = document.getElementById('inline-room-name').value.trim();
         const length = parseFloat(document.getElementById('inline-room-length').value) || 0;
         const width = parseFloat(document.getElementById('inline-room-width').value) || 0;
@@ -1057,6 +1159,7 @@
         document.getElementById('inline-room-width').value = '';
         document.getElementById('inline-room-area').value = '';
         document.getElementById('inline-room-box').classList.add('hidden');
+        await sbSyncRoom(newRoom);
         showToast('Lokasi "' + name + '" ditambahkan');
       });
 
@@ -1097,7 +1200,7 @@
 
       document.getElementById('btn-remove-photo').addEventListener('click', clearPhotoPreview);
 
-      document.getElementById('damage-form').addEventListener('submit', (e) => {
+      document.getElementById('damage-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const editId = document.getElementById('edit-record-id').value;
         const roomId = document.getElementById('input-room').value;
@@ -1112,6 +1215,7 @@
           return;
         }
 
+        let targetRecord = null;
         if (editId) {
           const idx = state.records.findIndex(r => r.id === editId);
           if (idx !== -1) {
@@ -1125,10 +1229,11 @@
               notes,
               photo: currentPhotoData
             };
+            targetRecord = state.records[idx];
           }
           showToast('Catatan kerusakan diperbarui');
         } else {
-          state.records.unshift({
+          targetRecord = {
             id: uid('d'),
             roomId,
             component,
@@ -1138,13 +1243,15 @@
             notes,
             date: new Date().toISOString().slice(0, 10),
             photo: currentPhotoData
-          });
+          };
+          state.records.unshift(targetRecord);
           showToast('Catatan kerusakan berhasil disimpan');
         }
 
         saveState();
         resetDamageForm();
         switchTab('ringkasan');
+        if (targetRecord) await sbSyncRecord(targetRecord);
       });
 
       // Rooms Modal & CRUD
@@ -1168,7 +1275,7 @@
       document.getElementById('btn-close-room-modal').addEventListener('click', closeRoomModal);
       document.getElementById('btn-cancel-room-modal').addEventListener('click', closeRoomModal);
 
-      document.getElementById('room-form').addEventListener('submit', (e) => {
+      document.getElementById('room-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('room-edit-id').value;
         const name = document.getElementById('room-name').value.trim();
@@ -1180,20 +1287,24 @@
 
         if (!name) return;
 
+        let targetRoom = null;
         if (id) {
           const idx = state.rooms.findIndex(r => r.id === id);
           if (idx !== -1) {
             state.rooms[idx] = { ...state.rooms[idx], name, type, length, width, area, notes };
+            targetRoom = state.rooms[idx];
           }
           showToast('Data lokasi diperbarui');
         } else {
-          state.rooms.unshift({ id: uid('r'), name, type, length, width, area, notes });
+          targetRoom = { id: uid('r'), name, type, length, width, area, notes };
+          state.rooms.unshift(targetRoom);
           showToast('Lokasi baru ditambahkan');
         }
         saveState();
         closeRoomModal();
         renderRooms();
         populateRoomDropdown();
+        if (targetRoom) await sbSyncRoom(targetRoom);
       });
 
       document.getElementById('rooms-grid').addEventListener('click', (e) => {
@@ -1211,13 +1322,14 @@
           const msg = linkedCount > 0
             ? `Lokasi "${room.name}" memiliki ${linkedCount} catatan kerusakan terkait. Menghapus lokasi ini juga akan menghapus ${linkedCount} catatan tersebut.`
             : `Lokasi "${room.name}" akan dihapus dari daftar master.`;
-          openConfirm('Hapus Lokasi & Catatan Terkait?', msg, () => {
+          openConfirm('Hapus Lokasi & Catatan Terkait?', msg, async () => {
             state.rooms = state.rooms.filter(r => r.id !== id);
             state.records = state.records.filter(r => r.roomId !== id);
             saveState();
             renderRooms();
             renderSummary();
             populateRoomDropdown();
+            await sbDeleteRoom(id);
             showToast(linkedCount > 0 ? `Lokasi dan ${linkedCount} catatan terkait dihapus` : 'Lokasi dihapus');
           });
         }
@@ -1245,11 +1357,243 @@
         setTimeout(() => window.print(), 150);
       });
 
+      // Supabase Helpers
+      function updateSbStatusUI(connected) {
+        const dot = document.getElementById('sb-status-dot');
+        const label = document.getElementById('sb-status-label');
+        const btnDisc = document.getElementById('btn-sb-disconnect');
+        const btnPush = document.getElementById('btn-sb-push-local');
+        if (connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          label.textContent = 'Supabase Aktif';
+          btnDisc.classList.remove('hidden');
+          btnPush.classList.remove('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          label.textContent = 'Mode Lokal';
+          btnDisc.classList.add('hidden');
+          btnPush.classList.add('hidden');
+        }
+      }
+
+      async function sbFetchAll() {
+        if (!sbClient) return;
+        try {
+          const [resRooms, resRecords] = await Promise.all([
+            sbClient.from('sarpras_rooms').select('*').order('created_at', { ascending: false }),
+            sbClient.from('sarpras_records').select('*').order('created_at', { ascending: false })
+          ]);
+          if (resRooms.error) throw resRooms.error;
+          if (resRecords.error) throw resRecords.error;
+
+          state.rooms = (resRooms.data || []).map(r => ({
+            id: r.id,
+            name: r.name,
+            type: r.type,
+            length: Number(r.length) || 0,
+            width: Number(r.width) || 0,
+            area: Number(r.area) || 0,
+            notes: r.notes || ''
+          }));
+          state.records = (resRecords.data || []).map(d => ({
+            id: d.id,
+            roomId: d.room_id,
+            component: d.component,
+            severity: d.severity,
+            volume: d.volume || '',
+            status: d.status,
+            notes: d.notes || '',
+            date: d.date,
+            photo: d.photo || ''
+          }));
+          saveState();
+          populateRoomDropdown();
+          renderSummary();
+          if (currentTab === 'ruangan') renderRooms();
+          if (currentTab === 'laporan') renderReports();
+        } catch (err) {
+          showToast('Gagal memuat dari Supabase: ' + (err.message || 'cek koneksi/tabel'), true);
+        }
+      }
+
+      async function sbSyncRoom(room) {
+        if (!sbClient) return;
+        try {
+          const { error } = await sbClient.from('sarpras_rooms').upsert({
+            id: room.id,
+            name: room.name,
+            type: room.type,
+            length: room.length || 0,
+            width: room.width || 0,
+            area: room.area || 0,
+            notes: room.notes || ''
+          });
+          if (error) throw error;
+        } catch (err) {
+          showToast('Gagal sinkron lokasi ke Supabase', true);
+        }
+      }
+
+      async function sbDeleteRoom(id) {
+        if (!sbClient) return;
+        try {
+          const { error } = await sbClient.from('sarpras_rooms').delete().eq('id', id);
+          if (error) throw error;
+        } catch (err) {
+          showToast('Gagal hapus lokasi di Supabase', true);
+        }
+      }
+
+      async function sbSyncRecord(rec) {
+        if (!sbClient) return;
+        try {
+          const { error } = await sbClient.from('sarpras_records').upsert({
+            id: rec.id,
+            room_id: rec.roomId,
+            component: rec.component,
+            severity: rec.severity,
+            volume: rec.volume || '',
+            status: rec.status,
+            notes: rec.notes || '',
+            date: rec.date,
+            photo: rec.photo || ''
+          });
+          if (error) throw error;
+        } catch (err) {
+          showToast('Gagal sinkron catatan ke Supabase', true);
+        }
+      }
+
+      async function sbDeleteRecord(id) {
+        if (!sbClient) return;
+        try {
+          const { error } = await sbClient.from('sarpras_records').delete().eq('id', id);
+          if (error) throw error;
+        } catch (err) {
+          showToast('Gagal hapus catatan di Supabase', true);
+        }
+      }
+
+      function connectSupabase(url, key, silent) {
+        if (!window.supabase || !url || !key) return false;
+        try {
+          if (sbChannel && sbClient) {
+            sbClient.removeChannel(sbChannel);
+          }
+          sbClient = window.supabase.createClient(url, key);
+          updateSbStatusUI(true);
+          sbFetchAll();
+          sbChannel = sbClient
+            .channel('sarpras-realtime')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_rooms' }, () => sbFetchAll())
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_records' }, () => sbFetchAll())
+            .subscribe();
+          if (!silent) showToast('Terhubung ke Supabase');
+          return true;
+        } catch (err) {
+          updateSbStatusUI(false);
+          if (!silent) showToast('URL atau Key Supabase tidak valid', true);
+          return false;
+        }
+      }
+
+      document.getElementById('btn-supabase-settings').addEventListener('click', () => {
+        try {
+          const cfg = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
+          if (cfg.url) document.getElementById('sb-url').value = cfg.url;
+          if (cfg.key) document.getElementById('sb-key').value = cfg.key;
+        } catch (e) {}
+        document.getElementById('supabase-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-sb-modal').addEventListener('click', () => {
+        document.getElementById('supabase-modal').classList.add('hidden');
+      });
+
+      document.getElementById('supabase-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('sb-url').value.trim();
+        const key = document.getElementById('sb-key').value.trim();
+        if (connectSupabase(url, key, false)) {
+          try {
+            localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
+          } catch (err) {}
+          document.getElementById('supabase-modal').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btn-sb-disconnect').addEventListener('click', () => {
+        if (sbChannel && sbClient) sbClient.removeChannel(sbChannel);
+        sbClient = null;
+        sbChannel = null;
+        try {
+          localStorage.removeItem(SB_CONFIG_KEY);
+        } catch (e) {}
+        updateSbStatusUI(false);
+        document.getElementById('supabase-modal').classList.add('hidden');
+        showToast('Koneksi Supabase diputus (Mode Lokal)');
+      });
+
+      document.getElementById('btn-sb-push-local').addEventListener('click', async () => {
+        if (!sbClient) return;
+        try {
+          if (state.rooms.length) {
+            const { error: e1 } = await sbClient.from('sarpras_rooms').upsert(
+              state.rooms.map(r => ({
+                id: r.id, name: r.name, type: r.type, length: r.length || 0, width: r.width || 0, area: r.area || 0, notes: r.notes || ''
+              }))
+            );
+            if (e1) throw e1;
+          }
+          if (state.records.length) {
+            const { error: e2 } = await sbClient.from('sarpras_records').upsert(
+              state.records.map(d => ({
+                id: d.id, room_id: d.roomId, component: d.component, severity: d.severity, volume: d.volume || '', status: d.status, notes: d.notes || '', date: d.date, photo: d.photo || ''
+              }))
+            );
+            if (e2) throw e2;
+          }
+          showToast('Semua data lokal berhasil diupload ke Supabase');
+          sbFetchAll();
+        } catch (err) {
+          showToast('Gagal upload data: ' + (err.message || 'cek SQL tabel'), true);
+        }
+      });
+
+      document.getElementById('btn-copy-sql').addEventListener('click', () => {
+        const sqlText = document.getElementById('sb-sql-code').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sqlText).then(() => showToast('SQL disalin ke clipboard')).catch(() => fallbackCopy(sqlText));
+        } else {
+          fallbackCopy(sqlText);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('SQL disalin ke clipboard');
+        } catch (e) {
+          showToast('Gagal menyalin SQL', true);
+        }
+        document.body.removeChild(ta);
+      }
+
       // Init
       setSeverityUI('Sedang');
       populateRoomDropdown();
       renderSummary();
       lucide.createIcons();
+      try {
+        const savedSb = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
+        if (savedSb.url && savedSb.key) {
+          connectSupabase(savedSb.url, savedSb.key, true);
+        }
+      } catch (e) {}
     })();
   </script>
 </body>
