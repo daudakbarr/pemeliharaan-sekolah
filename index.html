@@ -641,13 +641,26 @@ CREATE TABLE IF NOT EXISTS sarpras_records (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS sarpras_identity (
+  id TEXT PRIMARY KEY,
+  school_name TEXT DEFAULT 'SMAN 6 Pandeglang',
+  kepsek_name TEXT DEFAULT '',
+  kepsek_nip TEXT DEFAULT '',
+  waka_name TEXT DEFAULT '',
+  waka_nip TEXT DEFAULT '',
+  logo TEXT DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 ALTER TABLE sarpras_rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sarpras_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sarpras_identity ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public access rooms" ON sarpras_rooms FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public access records" ON sarpras_records FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access identity" ON sarpras_identity FOR ALL USING (true) WITH CHECK (true);
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT ALL ON TABLE sarpras_rooms, sarpras_records TO anon, authenticated;
-ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</pre>
+GRANT ALL ON TABLE sarpras_rooms, sarpras_records, sarpras_identity TO anon, authenticated;
+ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sarpras_identity;</pre>
       </div>
     </div>
   </div>
@@ -1661,6 +1674,23 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
           renderSummary();
           if (currentTab === 'ruangan') renderRooms();
           if (currentTab === 'laporan') renderReports();
+
+          try {
+            const resId = await sbClient.from('sarpras_identity').select('*').eq('id', 'main').maybeSingle();
+            if (!resId.error && resId.data) {
+              identity = {
+                schoolName: resId.data.school_name || 'SMAN 6 Pandeglang',
+                kepsekName: resId.data.kepsek_name || '',
+                kepsekNip: resId.data.kepsek_nip || '',
+                wakaName: resId.data.waka_name || '',
+                wakaNip: resId.data.waka_nip || '',
+                logo: resId.data.logo || ''
+              };
+              saveIdentity();
+              renderIdentity();
+              if (currentTab === 'identitas') populateIdentityForm();
+            }
+          } catch (eId) {}
         } catch (err) {
           showToast('Gagal memuat dari Supabase: ' + (err.message || 'cek koneksi/tabel'), true);
         }
@@ -1724,6 +1754,24 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         }
       }
 
+      async function sbSyncIdentity() {
+        if (!sbClient) return;
+        try {
+          const { error } = await sbClient.from('sarpras_identity').upsert({
+            id: 'main',
+            school_name: identity.schoolName || 'SMAN 6 Pandeglang',
+            kepsek_name: identity.kepsekName || '',
+            kepsek_nip: identity.kepsekNip || '',
+            waka_name: identity.wakaName || '',
+            waka_nip: identity.wakaNip || '',
+            logo: identity.logo || ''
+          });
+          if (error) throw error;
+        } catch (err) {
+          showToast('Identitas tersimpan lokal (jalankan SQL tabel identitas di Supabase agar sinkron)', true);
+        }
+      }
+
       function connectSupabase(url, key, silent) {
         if (!window.supabase || !url || !key) return false;
         try {
@@ -1737,6 +1785,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
             .channel('sarpras-realtime')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_rooms' }, () => sbFetchAll())
             .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_records' }, () => sbFetchAll())
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_identity' }, () => sbFetchAll())
             .subscribe();
           if (!silent) showToast('Terhubung ke Supabase');
           return true;
@@ -1859,6 +1908,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
             identity.logo = canvas.toDataURL('image/png');
             saveIdentity();
             renderIdentity();
+            sbSyncIdentity();
             showToast('Logo sekolah berhasil diperbarui');
           };
           img.src = ev.target.result;
@@ -1866,15 +1916,16 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         reader.readAsDataURL(file);
       });
 
-      document.getElementById('btn-reset-logo').addEventListener('click', () => {
+      document.getElementById('btn-reset-logo').addEventListener('click', async () => {
         identity.logo = '';
         document.getElementById('id-logo-file').value = '';
         saveIdentity();
         renderIdentity();
+        await sbSyncIdentity();
         showToast('Logo dikembalikan ke emblem bawaan');
       });
 
-      document.getElementById('identitas-form').addEventListener('submit', (e) => {
+      document.getElementById('identitas-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         identity.schoolName = document.getElementById('id-school-name').value.trim() || 'SMAN 6 Pandeglang';
         identity.kepsekName = document.getElementById('id-kepsek-name').value.trim();
@@ -1883,6 +1934,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records;</p
         identity.wakaNip = document.getElementById('id-waka-nip').value.trim();
         saveIdentity();
         renderIdentity();
+        await sbSyncIdentity();
         showToast('Identitas sekolah berhasil disimpan');
         switchTab('ringkasan');
       });
