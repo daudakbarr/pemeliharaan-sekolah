@@ -349,15 +349,21 @@
           <!-- Ruangan Selection -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label for="input-room" class="block text-sm font-medium text-slate-700">Lokasi / Sarana <span class="text-rose-500">*</span></label>
+              <label for="input-room-search" class="block text-sm font-medium text-slate-700">Lokasi / Sarana <span class="text-rose-500">*</span></label>
               <button id="btn-toggle-inline-room" type="button" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Lokasi / Sarana Baru</span>
               </button>
             </div>
-            <select id="input-room" required class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="">-- Pilih Ruangan / Fasilitas Sanitasi --</option>
-            </select>
+            <input type="hidden" id="input-room" value="" />
+            <div id="room-combobox" class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="input-room-search" type="text" autocomplete="off" placeholder="Ketik untuk mencari ruangan / sarana..." class="w-full pl-9 pr-9 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btn-clear-room-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded" title="Hapus pilihan">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+              <div id="room-search-results" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100"></div>
+            </div>
 
             <!-- Inline Quick Add Room -->
             <div id="inline-room-box" class="hidden mt-2.5 p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
@@ -1451,13 +1457,58 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         lucide.createIcons();
       }
 
+      function getSortedRooms() {
+        return [...state.rooms].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id', { sensitivity: 'base' }));
+      }
+
+      function formatRoomPickerLabel(r) {
+        if (!r) return '';
+        return r.name + (r.area ? ' (' + r.area + ' m²)' : '');
+      }
+
+      function renderRoomSearchResults(query) {
+        const listEl = document.getElementById('room-search-results');
+        if (!listEl) return;
+        const q = (query || '').trim().toLowerCase();
+        const selectedId = document.getElementById('input-room').value;
+        const matches = getSortedRooms().filter(r =>
+          !q ||
+          (r.name || '').toLowerCase().includes(q) ||
+          (r.type || '').toLowerCase().includes(q)
+        );
+        if (matches.length === 0) {
+          listEl.innerHTML = `<div class="px-3.5 py-3 text-xs text-slate-500 text-center">Tidak ada lokasi yang cocok${q ? ' dengan "' + escapeHtml(q) + '"' : ''}.</div>`;
+          return;
+        }
+        listEl.innerHTML = matches.map(r => {
+          const isSel = r.id === selectedId;
+          return `
+            <button type="button" data-pick-room-id="${escapeHtml(r.id)}" class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm transition ${isSel ? 'bg-emerald-50 text-emerald-900 font-semibold' : 'hover:bg-slate-50 text-slate-800'}">
+              <span class="truncate">${escapeHtml(r.name)}${r.area ? ' <span class="text-xs text-slate-500 font-normal">(' + r.area + ' m²)</span>' : ''}</span>
+              <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(r.type || '')}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
       function populateRoomDropdown(selectedId) {
-        const select = document.getElementById('input-room');
-        const current = selectedId !== undefined ? selectedId : select.value;
-        select.innerHTML = '<option value="">-- Pilih Ruangan / Lokasi --</option>' +
-          state.rooms.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}${r.area ? ' (' + r.area + ' m²)' : ''}</option>`).join('');
-        if (current) {
-          select.value = current;
+        const hiddenInput = document.getElementById('input-room');
+        const searchInput = document.getElementById('input-room-search');
+        const clearBtn = document.getElementById('btn-clear-room-search');
+        const targetId = selectedId !== undefined ? selectedId : hiddenInput.value;
+        const matched = targetId ? state.rooms.find(r => r.id === targetId) : null;
+        if (matched) {
+          hiddenInput.value = matched.id;
+          if (searchInput) searchInput.value = formatRoomPickerLabel(matched);
+          if (clearBtn) clearBtn.classList.remove('hidden');
+        } else {
+          hiddenInput.value = '';
+          if (searchInput && selectedId === '') searchInput.value = '';
+          if (clearBtn) clearBtn.classList.add('hidden');
+        }
+        const resultsEl = document.getElementById('room-search-results');
+        if (resultsEl && !resultsEl.classList.contains('hidden')) {
+          renderRoomSearchResults(matched ? '' : (searchInput ? searchInput.value : ''));
         }
       }
 
@@ -1527,6 +1578,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       function resetDamageForm() {
         document.getElementById('damage-form').reset();
         document.getElementById('edit-record-id').value = '';
+        document.getElementById('input-room').value = '';
+        document.getElementById('input-room-search').value = '';
+        document.getElementById('btn-clear-room-search').classList.add('hidden');
+        document.getElementById('room-search-results').classList.add('hidden');
         document.getElementById('form-title').textContent = 'Catat Kerusakan Baru';
         document.getElementById('btn-submit-text').textContent = 'Simpan Catatan Kerusakan';
         document.getElementById('btn-cancel-edit').classList.add('hidden');
@@ -1632,9 +1687,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         }).join('');
 
         const grid = document.getElementById('rooms-grid');
+        const sortedRooms = getSortedRooms();
         const filteredRooms = selectedRoomType === 'all'
-          ? state.rooms
-          : state.rooms.filter(r => r.type === selectedRoomType);
+          ? sortedRooms
+          : sortedRooms.filter(r => r.type === selectedRoomType);
 
         if (filteredRooms.length === 0) {
           const emptyMsg = selectedRoomType === 'all'
@@ -2105,6 +2161,51 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         renderRmAfterPhotoPreviews();
       });
 
+      (function initRoomCombobox() {
+        const combobox = document.getElementById('room-combobox');
+        const searchInput = document.getElementById('input-room-search');
+        const hiddenInput = document.getElementById('input-room');
+        const resultsEl = document.getElementById('room-search-results');
+        const clearBtn = document.getElementById('btn-clear-room-search');
+
+        searchInput.addEventListener('focus', () => {
+          const currentRoom = hiddenInput.value ? state.rooms.find(r => r.id === hiddenInput.value) : null;
+          const query = (currentRoom && searchInput.value === formatRoomPickerLabel(currentRoom)) ? '' : searchInput.value;
+          renderRoomSearchResults(query);
+          resultsEl.classList.remove('hidden');
+        });
+
+        searchInput.addEventListener('input', () => {
+          hiddenInput.value = '';
+          if (searchInput.value.trim()) clearBtn.classList.remove('hidden');
+          else clearBtn.classList.add('hidden');
+          renderRoomSearchResults(searchInput.value);
+          resultsEl.classList.remove('hidden');
+        });
+
+        resultsEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-room-id]');
+          if (!btn) return;
+          populateRoomDropdown(btn.getAttribute('data-pick-room-id'));
+          resultsEl.classList.add('hidden');
+        });
+
+        clearBtn.addEventListener('click', () => {
+          hiddenInput.value = '';
+          searchInput.value = '';
+          clearBtn.classList.add('hidden');
+          renderRoomSearchResults('');
+          resultsEl.classList.remove('hidden');
+          searchInput.focus();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!combobox.contains(e.target)) {
+            resultsEl.classList.add('hidden');
+          }
+        });
+      })();
+
       document.getElementById('damage-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const editId = document.getElementById('edit-record-id').value;
@@ -2121,17 +2222,49 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         const technician = (status === 'Selesai') ? document.getElementById('input-technician').value.trim() : '';
         const afterPhotos = (status === 'Selesai') ? serializePhotos(currentAfterPhotos) : '';
 
-        if (!roomId || !component) {
-          showToast('Pilih lokasi dan centang minimal satu komponen yang rusak', true);
+        if (!roomId) {
+          showToast('Pilih lokasi / sarana dari daftar terlebih dahulu', true);
+          document.getElementById('input-room-search').focus();
+          return;
+        }
+        if (!component) {
+          showToast('Centang minimal satu komponen yang rusak', true);
           return;
         }
 
-        let targetRecord = null;
-        if (editId) {
-          const idx = state.records.findIndex(r => r.id === editId);
-          if (idx !== -1) {
-            state.records[idx] = {
-              ...state.records[idx],
+        const submitBtn = document.querySelector('#damage-form button[type="submit"]');
+        const submitTextEl = document.getElementById('btn-submit-text');
+        const prevBtnText = submitTextEl ? submitTextEl.textContent : '';
+        if (submitBtn) submitBtn.disabled = true;
+        if (submitTextEl) submitTextEl.textContent = 'Menyimpan...';
+
+        try {
+          let targetRecord = null;
+          if (editId) {
+            const idx = state.records.findIndex(r => r.id === editId);
+            if (idx !== -1) {
+              state.records[idx] = {
+                ...state.records[idx],
+                roomId,
+                component,
+                severity,
+                volume,
+                status,
+                notes,
+                repairStartDate,
+                repairEndDate,
+                fundingSource,
+                repairCost,
+                technician,
+                afterPhotos,
+                date: state.records[idx].date || new Date().toISOString().slice(0, 10),
+                photo: serializePhotos(currentPhotos)
+              };
+              targetRecord = state.records[idx];
+            }
+          } else {
+            targetRecord = {
+              id: uid('d'),
               roomId,
               component,
               severity,
@@ -2144,37 +2277,25 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
               repairCost,
               technician,
               afterPhotos,
+              date: new Date().toISOString().slice(0, 10),
               photo: serializePhotos(currentPhotos)
             };
-            targetRecord = state.records[idx];
+            state.records.unshift(targetRecord);
           }
-          showToast('Catatan kerusakan diperbarui');
-        } else {
-          targetRecord = {
-            id: uid('d'),
-            roomId,
-            component,
-            severity,
-            volume,
-            status,
-            notes,
-            repairStartDate,
-            repairEndDate,
-            fundingSource,
-            repairCost,
-            technician,
-            afterPhotos,
-            date: new Date().toISOString().slice(0, 10),
-            photo: serializePhotos(currentPhotos)
-          };
-          state.records.unshift(targetRecord);
-          showToast('Catatan kerusakan berhasil disimpan');
-        }
 
-        saveState();
-        resetDamageForm();
-        switchTab('ringkasan');
-        if (targetRecord) await sbSyncRecord(targetRecord);
+          saveState();
+          const synced = targetRecord ? await sbSyncRecord(targetRecord) : true;
+          resetDamageForm();
+          switchTab('ringkasan');
+          if (synced) {
+            showToast(editId ? 'Catatan kerusakan diperbarui' : 'Catatan kerusakan berhasil disimpan');
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+          if (submitTextEl && submitTextEl.textContent === 'Menyimpan...') {
+            submitTextEl.textContent = prevBtnText || 'Simpan Catatan Kerusakan';
+          }
+        }
       });
 
       // Rooms Modal & CRUD
@@ -2672,28 +2793,34 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       }
 
       async function sbSyncRecord(rec) {
-        if (!sbClient) return;
+        if (!sbClient) return true;
+        const payload = {
+          id: rec.id,
+          room_id: rec.roomId || null,
+          component: rec.component || '',
+          severity: rec.severity || 'Sedang',
+          volume: rec.volume || '',
+          status: rec.status || 'Dilaporkan',
+          notes: rec.notes || '',
+          date: rec.date || new Date().toISOString().slice(0, 10),
+          photo: rec.photo || '',
+          repair_start_date: rec.repairStartDate || '',
+          repair_end_date: rec.repairEndDate || '',
+          funding_source: rec.fundingSource || '',
+          repair_cost: Number(rec.repairCost) || 0,
+          technician: rec.technician || '',
+          after_photos: rec.afterPhotos || ''
+        };
         try {
-          const { error } = await sbClient.from('sarpras_records').upsert({
-            id: rec.id,
-            room_id: rec.roomId,
-            component: rec.component,
-            severity: rec.severity,
-            volume: rec.volume || '',
-            status: rec.status,
-            notes: rec.notes || '',
-            date: rec.date,
-            photo: rec.photo || '',
-            repair_start_date: rec.repairStartDate || '',
-            repair_end_date: rec.repairEndDate || '',
-            funding_source: rec.fundingSource || '',
-            repair_cost: rec.repairCost || 0,
-            technician: rec.technician || '',
-            after_photos: rec.afterPhotos || ''
-          });
-          if (error) throw error;
+          const { error } = await sbClient.from('sarpras_records').upsert(payload, { onConflict: 'id' });
+          if (error) {
+            const { error: updateErr } = await sbClient.from('sarpras_records').update(payload).eq('id', rec.id);
+            if (updateErr) throw error;
+          }
+          return true;
         } catch (err) {
-          showToast('Gagal sinkron catatan ke Supabase', true);
+          showToast('Gagal sinkron ke Supabase: ' + (err && err.message ? err.message : 'Periksa koneksi/tabel'), true);
+          return false;
         }
       }
 
