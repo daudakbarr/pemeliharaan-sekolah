@@ -344,9 +344,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
           <p id="filter-count" class="text-xs text-slate-500">Menampilkan 0 catatan</p>
           <div class="flex items-center gap-2">
-            <button id="btn-clear-all" type="button" class="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded hover:bg-rose-50 transition">
-              Kosongkan Data
-            </button>
             <button id="btn-quick-add" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Catat Baru</span>
@@ -2310,23 +2307,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
       document.getElementById('filter-search').addEventListener('input', renderSummary);
       document.getElementById('filter-severity').addEventListener('change', renderSummary);
       document.getElementById('filter-status').addEventListener('change', renderSummary);
-
-      document.getElementById('btn-clear-all').addEventListener('click', () => {
-        openConfirm('Kosongkan Semua Catatan?', 'Semua catatan kerusakan akan dihapus agar siap untuk pendataan baru. Data ruangan tetap tersimpan.', async () => {
-          state.records = [];
-          saveState();
-          renderSummary();
-          if (sbClient) {
-            try {
-              await sbClient.from('sarpras_records').delete().neq('id', '');
-            } catch (err) {
-              showToast('Gagal mengosongkan data di Supabase', true);
-              return;
-            }
-          }
-          showToast('Semua catatan kerusakan dikosongkan');
-        });
-      });
 
       function openRepairModal(rec, targetStatus) {
         const today = new Date().toISOString().slice(0, 10);
