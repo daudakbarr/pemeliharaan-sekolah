@@ -225,35 +225,64 @@
         </button>
       </div>
 
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Catatan</span>
-            <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+      <!-- KPI Cards: Status & Tingkat Kerusakan -->
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+              <span>Total Catatan</span>
+              <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
           </div>
-          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm">
+            <div class="flex items-center justify-between text-indigo-700 text-xs font-medium">
+              <span>Dilaporkan</span>
+              <i data-lucide="clipboard-list" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <p id="kpi-dilaporkan" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+          </div>
+          <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
+            <div class="flex items-center justify-between text-amber-700 text-xs font-medium">
+              <span>Proses Perbaikan</span>
+              <i data-lucide="hammer" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <p id="kpi-proses" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+          </div>
+          <div class="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm">
+            <div class="flex items-center justify-between text-emerald-700 text-xs font-medium">
+              <span>Selesai</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <p id="kpi-selesai" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+          </div>
         </div>
-        <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm">
-          <div class="flex items-center justify-between text-rose-600 text-xs font-medium">
-            <span>Rusak Berat</span>
-            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border border-sky-200 shadow-sm">
+            <div class="flex items-center justify-between text-sky-700 text-xs font-medium">
+              <span>Rusak Ringan</span>
+              <i data-lucide="info" class="w-4 h-4 text-sky-500"></i>
+            </div>
+            <p id="kpi-ringan" class="text-2xl font-bold text-sky-700 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Belum selesai</p>
           </div>
-          <p id="kpi-berat" class="text-2xl font-bold text-rose-700 mt-1">0</p>
-        </div>
-        <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
-          <div class="flex items-center justify-between text-amber-700 text-xs font-medium">
-            <span>Proses Perbaikan</span>
-            <i data-lucide="hammer" class="w-4 h-4 text-amber-500"></i>
+          <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
+            <div class="flex items-center justify-between text-amber-700 text-xs font-medium">
+              <span>Rusak Sedang</span>
+              <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <p id="kpi-sedang" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Belum selesai</p>
           </div>
-          <p id="kpi-proses" class="text-2xl font-bold text-amber-700 mt-1">0</p>
-        </div>
-        <div class="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm">
-          <div class="flex items-center justify-between text-emerald-700 text-xs font-medium">
-            <span>Selesai</span>
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+          <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm">
+            <div class="flex items-center justify-between text-rose-600 text-xs font-medium">
+              <span>Rusak Berat</span>
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <p id="kpi-berat" class="text-2xl font-bold text-rose-700 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Belum selesai</p>
           </div>
-          <p id="kpi-selesai" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
         </div>
       </div>
 
@@ -1279,14 +1308,20 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
 
       function renderSummary() {
         const total = state.records.length;
-        const berat = state.records.filter(r => r.severity === 'Berat' && r.status !== 'Selesai').length;
+        const dilaporkan = state.records.filter(r => r.status === 'Dilaporkan').length;
         const proses = state.records.filter(r => r.status === 'Proses Perbaikan').length;
         const selesai = state.records.filter(r => r.status === 'Selesai').length;
+        const ringan = state.records.filter(r => r.severity === 'Ringan' && r.status !== 'Selesai').length;
+        const sedang = state.records.filter(r => r.severity === 'Sedang' && r.status !== 'Selesai').length;
+        const berat = state.records.filter(r => r.severity === 'Berat' && r.status !== 'Selesai').length;
 
         document.getElementById('kpi-total').textContent = total;
-        document.getElementById('kpi-berat').textContent = berat;
+        document.getElementById('kpi-dilaporkan').textContent = dilaporkan;
         document.getElementById('kpi-proses').textContent = proses;
         document.getElementById('kpi-selesai').textContent = selesai;
+        document.getElementById('kpi-ringan').textContent = ringan;
+        document.getElementById('kpi-sedang').textContent = sedang;
+        document.getElementById('kpi-berat').textContent = berat;
 
         // Ringkasan Lokasi / Sarana Terdata (Rusak vs Baik)
         const totalRooms = state.rooms.length;
