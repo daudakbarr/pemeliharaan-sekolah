@@ -118,11 +118,6 @@
           <span id="sb-status-label" class="hidden sm:inline">Mode Lokal</span>
           <span class="sm:hidden">Sync</span>
         </button>
-        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Ekspor CSV</span>
-          <span class="sm:hidden">CSV</span>
-        </button>
         <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 transition">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Cetak</span>
@@ -151,6 +146,10 @@
       <button type="button" data-tab="laporan" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
         <span>Rekap</span>
+      </button>
+      <button type="button" data-tab="data" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        <i data-lucide="database" class="w-4 h-4"></i>
+        <span>Data</span>
       </button>
       <button type="button" data-tab="identitas" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
         <i data-lucide="id-card" class="w-4 h-4"></i>
@@ -630,6 +629,111 @@
             </thead>
             <tbody id="summary-room-table" class="divide-y divide-slate-100"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB DATA: EKSPOR & IMPOR -->
+    <section id="tab-data" class="tab-panel hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Kelola Data (Ekspor & Impor)</h2>
+          <p class="text-xs text-slate-500">Unduh laporan ke CSV/JSON atau impor data kerusakan dan lokasi secara massal dari file CSV.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Lokasi: <span id="data-rooms-count">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Catatan: <span id="data-records-count">0</span></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Ekspor -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Ekspor Data</h3>
+              <p class="text-xs text-slate-500">Unduh data untuk Excel atau cadangan arsip</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <button id="btn-export-csv" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200 transition">
+              <span class="flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                <span>Ekspor Data Kerusakan (CSV)</span>
+              </span>
+              <i data-lucide="arrow-down-to-line" class="w-4 h-4 text-emerald-600"></i>
+            </button>
+
+            <button id="btn-export-rooms-csv" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition">
+              <span class="flex items-center gap-2">
+                <i data-lucide="building-2" class="w-4 h-4 text-slate-500"></i>
+                <span>Ekspor Daftar Lokasi & Sarana (CSV)</span>
+              </span>
+              <i data-lucide="arrow-down-to-line" class="w-4 h-4 text-slate-500"></i>
+            </button>
+
+            <button id="btn-export-json" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 rounded-xl border border-sky-200 transition">
+              <span class="flex items-center gap-2">
+                <i data-lucide="file-json" class="w-4 h-4 text-sky-600"></i>
+                <span>Backup Lengkap + Foto (JSON)</span>
+              </span>
+              <i data-lucide="arrow-down-to-line" class="w-4 h-4 text-sky-600"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Impor -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Impor Data</h3>
+                <p class="text-xs text-slate-500">Tambahkan data dari file CSV atau JSON</p>
+              </div>
+            </div>
+            <button id="btn-download-csv-template" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline">
+              Template CSV
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-xs font-semibold text-slate-800">Impor Data Kerusakan (CSV)</p>
+              <p class="text-[11px] text-slate-500">Format kolom sama dengan hasil Ekspor CSV. Lokasi yang belum ada akan dibuat otomatis.</p>
+              <input id="input-import-csv" type="file" accept=".csv,text/csv" class="hidden" />
+              <button id="btn-import-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                <span>Pilih File CSV Kerusakan</span>
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-xs font-semibold text-slate-800">Impor Lokasi & Sarana (CSV)</p>
+              <p class="text-[11px] text-slate-500">Kolom: Nama Lokasi / Sarana, Jenis, Panjang (m), Lebar (m), Luas (m2), Keterangan.</p>
+              <input id="input-import-rooms-csv" type="file" accept=".csv,text/csv" class="hidden" />
+              <button id="btn-import-rooms-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                <span>Pilih File CSV Lokasi</span>
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
+              <p class="text-xs font-semibold text-slate-800">Pulihkan Backup Lengkap (JSON)</p>
+              <p class="text-[11px] text-slate-500">Memulihkan seluruh lokasi, catatan kerusakan, foto, dan identitas dari file backup JSON.</p>
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+              <button id="btn-import-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-800 bg-white hover:bg-sky-50 rounded-lg border border-sky-300 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Pilih File Backup JSON</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1270,6 +1374,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         if (tabName === 'ringkasan' || tabName === 'kerusakan') {
           renderSummary();
         }
+        if (tabName === 'data') {
+          renderDataTab();
+        }
         if (tabName === 'identitas') {
           populateIdentityForm();
         }
@@ -1884,6 +1991,303 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         showToast('File CSV berhasil diunduh');
+      }
+
+      function renderDataTab() {
+        const rc = document.getElementById('data-rooms-count');
+        const dc = document.getElementById('data-records-count');
+        if (rc) rc.textContent = state.rooms.length;
+        if (dc) dc.textContent = state.records.length;
+      }
+
+      function parseCSVText(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const firstLine = clean.split(/\r?\n/)[0] || '';
+        const commaCount = (firstLine.match(/,/g) || []).length;
+        const semiCount = (firstLine.match(/;/g) || []).length;
+        const delim = semiCount > commaCount ? ';' : ',';
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delim) {
+              row.push(field.trim());
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field.trim());
+              if (row.some(c => c !== '')) rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field.trim());
+              if (row.some(c => c !== '')) rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        row.push(field.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+        return rows;
+      }
+
+      function exportRoomsCSV() {
+        const headers = ['Nama Lokasi / Sarana', 'Jenis', 'Panjang (m)', 'Lebar (m)', 'Luas (m2)', 'Keterangan'];
+        const rows = getSortedRooms().map(rm => [
+          rm.name || '',
+          rm.type || '',
+          rm.length || 0,
+          rm.width || 0,
+          rm.area || 0,
+          (rm.notes || '').replace(/\r?\n/g, ' ')
+        ].map(val => '"' + String(val).replace(/"/g, '""') + '"').join(','));
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Master_Lokasi_Sarana_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Daftar lokasi CSV berhasil diunduh');
+      }
+
+      function downloadCSVTemplate() {
+        const headers = ['Tanggal Lapor', 'Ruangan / Sarana', 'Jenis', 'Luas (m2)', 'Komponen Rusak', 'Tingkat Kerusakan', 'Status', 'Tgl Mulai Perbaikan', 'Tgl Selesai Perbaikan', 'Sumber Dana', 'Biaya (Rp)', 'Pelaksana / Teknisi', 'Catatan'];
+        const sample = ['2026-12-09', 'Ruang Kelas X-1', 'Ruang Kelas', '56', 'Ubin / Lantai', 'Sedang', 'Dilaporkan', '', '', '', '0', '', 'Keramik retak di depan papan tulis'];
+        const csvContent = '\uFEFF' + [headers.join(','), sample.map(v => '"' + v + '"').join(',')].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Template_Impor_Kerusakan_Sarpras.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Template CSV diunduh');
+      }
+
+      function exportJSONBackup() {
+        const backup = {
+          exportedAt: new Date().toISOString(),
+          rooms: state.rooms,
+          records: state.records,
+          identity
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Backup_SarprasCare_' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh');
+      }
+
+      async function handleImportRecordsCSV(file) {
+        if (!file) return;
+        const text = await file.text();
+        const rows = parseCSVText(text);
+        if (rows.length < 2) {
+          showToast('File CSV kosong atau tidak memiliki baris data', true);
+          return;
+        }
+        const headers = rows[0].map(h => h.toLowerCase());
+        const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+        const idxDate = findCol(['tanggal lapor', 'tanggal']);
+        const idxRoom = findCol(['ruangan', 'lokasi', 'sarana']);
+        const idxType = findCol(['jenis']);
+        const idxArea = findCol(['luas']);
+        const idxComp = findCol(['komponen']);
+        const idxSev = findCol(['tingkat', 'kerusakan']);
+        const idxStatus = findCol(['status']);
+        const idxStart = findCol(['mulai']);
+        const idxEnd = findCol(['tgl selesai', 'selesai perbaikan']);
+        const idxFund = findCol(['sumber dana', 'dana']);
+        const idxCost = findCol(['biaya']);
+        const idxTech = findCol(['pelaksana', 'teknisi']);
+        const idxNotes = findCol(['catatan', 'keterangan']);
+
+        if (idxRoom === -1 && idxComp === -1) {
+          showToast('Format header CSV tidak dikenali. Gunakan Template CSV.', true);
+          return;
+        }
+
+        let addedRooms = [];
+        let addedRecords = [];
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i];
+          const roomName = (idxRoom >= 0 ? cols[idxRoom] : '') || 'Lokasi Umum';
+          const comp = (idxComp >= 0 ? cols[idxComp] : '') || 'Lainnya';
+          if (!roomName && !comp) continue;
+
+          let room = state.rooms.find(r => (r.name || '').trim().toLowerCase() === roomName.trim().toLowerCase());
+          if (!room) {
+            const rTypeRaw = idxType >= 0 ? cols[idxType] : '';
+            const rType = ROOM_TYPES.includes(rTypeRaw) ? rTypeRaw : 'Ruang Lainnya';
+            const rArea = idxArea >= 0 ? (parseFloat(String(cols[idxArea]).replace(',', '.')) || 0) : 0;
+            room = { id: uid('r'), name: roomName.trim(), type: rType, length: 0, width: 0, area: rArea, notes: '' };
+            state.rooms.push(room);
+            addedRooms.push(room);
+          }
+
+          const rawSev = (idxSev >= 0 ? cols[idxSev] : '').toLowerCase();
+          const severity = rawSev.includes('berat') ? 'Berat' : (rawSev.includes('ringan') ? 'Ringan' : 'Sedang');
+
+          const rawStatus = (idxStatus >= 0 ? cols[idxStatus] : '').toLowerCase();
+          const status = rawStatus.includes('selesai') ? 'Selesai' : (rawStatus.includes('proses') ? 'Proses Perbaikan' : 'Dilaporkan');
+
+          const rawCost = idxCost >= 0 ? String(cols[idxCost] || '').replace(/[^0-9.-]/g, '') : '0';
+          const rec = {
+            id: uid('d'),
+            roomId: room.id,
+            component: comp,
+            severity,
+            volume: '',
+            status,
+            notes: idxNotes >= 0 ? (cols[idxNotes] || '') : '',
+            date: (idxDate >= 0 && cols[idxDate]) ? cols[idxDate].slice(0, 10) : new Date().toISOString().slice(0, 10),
+            photo: '',
+            repairStartDate: idxStart >= 0 ? (cols[idxStart] || '') : '',
+            repairEndDate: idxEnd >= 0 ? (cols[idxEnd] || '') : '',
+            fundingSource: idxFund >= 0 ? (cols[idxFund] || '') : '',
+            repairCost: parseFloat(rawCost) || 0,
+            technician: idxTech >= 0 ? (cols[idxTech] || '') : '',
+            afterPhotos: ''
+          };
+          state.records.unshift(rec);
+          addedRecords.push(rec);
+        }
+
+        if (addedRecords.length === 0) {
+          showToast('Tidak ada baris valid untuk diimpor', true);
+          return;
+        }
+
+        saveState();
+        populateRoomDropdown();
+        renderSummary();
+        renderRooms();
+        renderDataTab();
+
+        if (sbClient) {
+          for (const rm of addedRooms) await sbSyncRoom(rm);
+          for (const rc of addedRecords) await sbSyncRecord(rc);
+        }
+        showToast(`Berhasil mengimpor ${addedRecords.length} catatan kerusakan`);
+      }
+
+      async function handleImportRoomsCSV(file) {
+        if (!file) return;
+        const text = await file.text();
+        const rows = parseCSVText(text);
+        if (rows.length < 2) {
+          showToast('File CSV lokasi kosong', true);
+          return;
+        }
+        const headers = rows[0].map(h => h.toLowerCase());
+        const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+        const idxName = findCol(['nama', 'lokasi', 'ruangan']);
+        const idxType = findCol(['jenis', 'kategori']);
+        const idxLen = findCol(['panjang']);
+        const idxWid = findCol(['lebar']);
+        const idxArea = findCol(['luas']);
+        const idxNotes = findCol(['keterangan', 'catatan']);
+
+        const nameCol = idxName >= 0 ? idxName : 0;
+        let addedRooms = [];
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i];
+          const name = (cols[nameCol] || '').trim();
+          if (!name) continue;
+          const exists = state.rooms.some(r => (r.name || '').trim().toLowerCase() === name.toLowerCase());
+          if (exists) continue;
+          const rTypeRaw = idxType >= 0 ? (cols[idxType] || '').trim() : '';
+          const type = ROOM_TYPES.includes(rTypeRaw) ? rTypeRaw : 'Ruang Lainnya';
+          const length = idxLen >= 0 ? (parseFloat(String(cols[idxLen]).replace(',', '.')) || 0) : 0;
+          const width = idxWid >= 0 ? (parseFloat(String(cols[idxWid]).replace(',', '.')) || 0) : 0;
+          const area = (length > 0 && width > 0)
+            ? Number((length * width).toFixed(2))
+            : (idxArea >= 0 ? (parseFloat(String(cols[idxArea]).replace(',', '.')) || 0) : 0);
+          const notes = idxNotes >= 0 ? (cols[idxNotes] || '') : '';
+          const rm = { id: uid('r'), name, type, length, width, area, notes };
+          state.rooms.push(rm);
+          addedRooms.push(rm);
+        }
+
+        if (addedRooms.length === 0) {
+          showToast('Semua lokasi sudah ada atau tidak ada data baru', true);
+          return;
+        }
+
+        saveState();
+        populateRoomDropdown();
+        renderRooms();
+        renderSummary();
+        renderDataTab();
+        if (sbClient) {
+          for (const rm of addedRooms) await sbSyncRoom(rm);
+        }
+        showToast(`Berhasil mengimpor ${addedRooms.length} lokasi baru`);
+      }
+
+      async function handleImportJSONBackup(file) {
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed || (!Array.isArray(parsed.rooms) && !Array.isArray(parsed.records))) {
+            showToast('Format file backup JSON tidak valid', true);
+            return;
+          }
+          openConfirm('Pulihkan Backup JSON?', 'Data lokal saat ini akan diganti dengan data dari file backup.', async () => {
+            state = {
+              rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [],
+              records: Array.isArray(parsed.records) ? parsed.records : []
+            };
+            saveState();
+            if (parsed.identity && typeof parsed.identity === 'object') {
+              identity = { ...identity, ...parsed.identity };
+              saveIdentity();
+              renderIdentity();
+            }
+            populateRoomDropdown();
+            renderSummary();
+            renderRooms();
+            renderDataTab();
+            if (sbClient) {
+              for (const rm of state.rooms) await sbSyncRoom(rm);
+              for (const rc of state.records) await sbSyncRecord(rc);
+              await sbSyncIdentity();
+            }
+            showToast('Backup JSON berhasil dipulihkan');
+          });
+        } catch (err) {
+          showToast('Gagal membaca file JSON', true);
+        }
       }
 
       // Event Listeners
@@ -2508,8 +2912,32 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         }
       });
 
-      // Export & Print
+      // Export, Import & Print
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-rooms-csv').addEventListener('click', exportRoomsCSV);
+      document.getElementById('btn-export-json').addEventListener('click', exportJSONBackup);
+      document.getElementById('btn-download-csv-template').addEventListener('click', downloadCSVTemplate);
+
+      document.getElementById('btn-import-csv').addEventListener('click', () => document.getElementById('input-import-csv').click());
+      document.getElementById('input-import-csv').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (f) await handleImportRecordsCSV(f);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-import-rooms-csv').addEventListener('click', () => document.getElementById('input-import-rooms-csv').click());
+      document.getElementById('input-import-rooms-csv').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (f) await handleImportRoomsCSV(f);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-json').click());
+      document.getElementById('input-import-json').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (f) await handleImportJSONBackup(f);
+        e.target.value = '';
+      });
       function buildPrintReport() {
         const nowStr = new Date().toLocaleDateString('id-ID', {
           day: 'numeric', month: 'long', year: 'numeric'
