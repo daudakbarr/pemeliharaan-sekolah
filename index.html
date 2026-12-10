@@ -859,7 +859,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <h3 class="text-sm font-bold text-slate-900 mb-3">Kerusakan per Komponen</h3>
-          <div class="relative h-64">
+          <div id="chart-components-wrap" class="relative h-64">
             <canvas id="chart-components"></canvas>
           </div>
         </div>
@@ -1284,7 +1284,7 @@
               </div>
             </div>
 
-            <div>
+            <div id="dr-reviewed-by-wrap">
               <label for="dr-reviewed-by" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pereview</label>
               <input id="dr-reviewed-by" type="text" placeholder="Contoh: Kepala Sekolah / Waka Sarpras" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
@@ -2656,8 +2656,15 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           }
         });
 
-        const compLabels = Object.keys(compCounts);
-        const compValues = Object.values(compCounts);
+        const compEntries = Object.entries(compCounts).sort((a, b) => b[1] - a[1]);
+        const compLabels = compEntries.map(([k]) => k);
+        const compValues = compEntries.map(([, v]) => v);
+
+        const compWrap = document.getElementById('chart-components-wrap');
+        if (compWrap) {
+          const dynamicH = Math.max(256, (compLabels.length || 1) * 34);
+          compWrap.style.height = `${dynamicH}px`;
+        }
 
         if (chartComp) chartComp.destroy();
         chartComp = new Chart(document.getElementById('chart-components'), {
@@ -2668,14 +2675,30 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
               label: 'Jumlah Laporan',
               data: compValues.length ? compValues : [0],
               backgroundColor: '#10b981',
-              borderRadius: 6
+              borderRadius: 6,
+              barThickness: 18
             }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { stepSize: 1, precision: 0 },
+                grid: { color: '#f1f5f9' }
+              },
+              y: {
+                ticks: {
+                  autoSkip: false,
+                  font: { size: 11, weight: '600' },
+                  color: '#334155'
+                },
+                grid: { display: false }
+              }
+            }
           }
         });
 
@@ -3808,7 +3831,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
               btn.addEventListener('click', () => {
                 const rabId = btn.getAttribute('data-rd-open-rab');
                 document.getElementById('record-detail-modal').classList.add('hidden');
-                if (typeof openDocReviewModal === 'function') openDocReviewModal(rabId);
+                if (typeof openDocReviewModal === 'function') openDocReviewModal(rabId, { fromRecordDetail: true });
               });
             });
           }
@@ -4963,7 +4986,10 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
       }
 
-      function openDocReviewModal(docId) {
+      let returnToRecordDetail = false;
+
+      function openDocReviewModal(docId, opts = {}) {
+        returnToRecordDetail = Boolean(opts && opts.fromRecordDetail);
         const doc = (state.documents || []).find(d => d.id === docId);
         if (!doc) return;
 
@@ -4989,12 +5015,8 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         document.getElementById('dr-updated-at').textContent = doc.updatedAt ? 'Update: ' + new Date(doc.updatedAt).toLocaleDateString('id-ID') : '';
 
         const rabMode = isRabDoc(doc);
-        document.getElementById('dr-links-wrap').classList.toggle('hidden', !rabMode);
-        if (rabMode) {
-          reviewSelectedRecordIds = new Set(Array.isArray(doc.linkedRecordIds) ? doc.linkedRecordIds : []);
-          document.getElementById('dr-links-search').value = '';
-          renderRecordChecklist('dr-links-list', 'dr-links-count', 'dr-links-search', reviewSelectedRecordIds);
-        }
+        document.getElementById('dr-reviewed-by-wrap')?.classList.toggle('hidden', rabMode);
+        document.getElementById('dr-links-wrap')?.classList.add('hidden');
 
         const srcUrl = doc.fileUrl || doc.fileData || '';
         let previewUrl = srcUrl;
@@ -5159,12 +5181,21 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
       });
 
-      document.getElementById('btn-close-doc-review')?.addEventListener('click', () => {
+      function closeDocReviewModal() {
         document.getElementById('doc-review-modal').classList.add('hidden');
         if (activeDocBlobUrl) {
           URL.revokeObjectURL(activeDocBlobUrl);
           activeDocBlobUrl = null;
         }
+        if (returnToRecordDetail) {
+          returnToRecordDetail = false;
+          document.getElementById('record-detail-modal')?.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('btn-close-doc-review')?.addEventListener('click', closeDocReviewModal);
+      document.getElementById('doc-review-modal')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'doc-review-modal') closeDocReviewModal();
       });
 
       document.getElementById('doc-review-form')?.addEventListener('submit', async (e) => {
@@ -5178,9 +5209,6 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         doc.reviewBudget = document.getElementById('dr-review-budget').value.trim();
         doc.reviewedBy = document.getElementById('dr-reviewed-by').value.trim();
         doc.reviewNotes = document.getElementById('dr-review-notes').value.trim();
-        if (isRabDoc(doc)) {
-          doc.linkedRecordIds = Array.from(reviewSelectedRecordIds);
-        }
         doc.updatedAt = new Date().toISOString();
 
         saveState();
