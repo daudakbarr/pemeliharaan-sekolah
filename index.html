@@ -19,6 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -689,6 +690,22 @@
               </div>
               <div id="after-photo-preview-list" class="hidden flex flex-wrap gap-2"></div>
             </div>
+          </div>
+
+          <!-- Tautkan ke RAB Pemeliharaan (Opsional) -->
+          <div class="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="calculator" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <span>Tautkan ke RAB Pemeliharaan (Opsional)</span>
+                </p>
+                <p class="text-[11px] text-slate-500">Pilih RAB yang mencakup pengajuan ini. Jika RAB belum diunggah, bisa ditautkan nanti.</p>
+              </div>
+              <span id="input-rab-count" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 RAB</span>
+            </div>
+            <input id="input-rab-search" type="text" placeholder="Cari judul RAB atau tahun anggaran..." class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="input-rab-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
           </div>
 
           <div class="pt-2">
@@ -1387,6 +1404,14 @@
             <div id="rd-repair-box" class="hidden pt-3 border-t border-emerald-100 space-y-2.5">
               <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Detail Hasil Perbaikan</p>
               <div id="rd-repair-grid" class="grid grid-cols-2 gap-2.5 text-xs bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/70"></div>
+            </div>
+
+            <div id="rd-rab-box" class="pt-3 border-t border-slate-100 space-y-2">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                <span>RAB Pemeliharaan Terkait</span>
+              </p>
+              <div id="rd-rab-list" class="space-y-2"></div>
             </div>
           </div>
 
@@ -2088,6 +2113,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
         if (tabName === 'catat') {
           populateRoomDropdown();
+          if (typeof renderFormRabChecklist === 'function') renderFormRabChecklist();
         }
         if (tabName === 'ruangan') {
           renderRooms();
@@ -2467,6 +2493,12 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         setComponentCheckboxesUI('');
         toggleRepairDetailsBox();
         clearPhotoPreview();
+        if (typeof formSelectedRabIds !== 'undefined') {
+          formSelectedRabIds = [];
+          const rabSearch = document.getElementById('input-rab-search');
+          if (rabSearch) rabSearch.value = '';
+          if (typeof renderFormRabChecklist === 'function') renderFormRabChecklist();
+        }
       }
 
       function renderPhotoPreviews() {
@@ -3173,6 +3205,14 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           currentAfterPhotos = parsePhotos(rec.afterPhotos);
           renderPhotoPreviews();
           renderAfterPhotoPreviews();
+          if (typeof formSelectedRabIds !== 'undefined') {
+            formSelectedRabIds = (state.documents || [])
+              .filter(d => d.category === 'RAB Pemeliharaan' && Array.isArray(d.linkedRecordIds) && d.linkedRecordIds.includes(rec.id))
+              .map(d => d.id);
+            const rabSearch = document.getElementById('input-rab-search');
+            if (rabSearch) rabSearch.value = '';
+            if (typeof renderFormRabChecklist === 'function') renderFormRabChecklist();
+          }
         } else if (action === 'view-detail') {
           openRecordDetailModal(id);
         } else if (action === 'view-photo') {
@@ -3483,8 +3523,32 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             state.records.unshift(targetRecord);
           }
 
+          const changedRabDocs = [];
+          if (targetRecord && typeof formSelectedRabIds !== 'undefined') {
+            const selectedSet = new Set(formSelectedRabIds);
+            (state.documents || []).forEach(doc => {
+              if (doc.category !== 'RAB Pemeliharaan') return;
+              const links = Array.isArray(doc.linkedRecordIds) ? [...doc.linkedRecordIds] : [];
+              const hasLink = links.includes(targetRecord.id);
+              const wantLink = selectedSet.has(doc.id);
+              if (wantLink && !hasLink) {
+                links.push(targetRecord.id);
+                doc.linkedRecordIds = links;
+                doc.updatedAt = new Date().toISOString();
+                changedRabDocs.push(doc);
+              } else if (!wantLink && hasLink) {
+                doc.linkedRecordIds = links.filter(id => id !== targetRecord.id);
+                doc.updatedAt = new Date().toISOString();
+                changedRabDocs.push(doc);
+              }
+            });
+          }
           saveState();
           const synced = targetRecord ? await sbSyncRecord(targetRecord) : true;
+          if (changedRabDocs.length > 0 && typeof sbSyncDocument === 'function') {
+            await Promise.all(changedRabDocs.map(d => sbSyncDocument(d)));
+            if (typeof renderRab === 'function') renderRab();
+          }
           resetDamageForm();
           switchTab('ringkasan');
           if (synced) {
@@ -3718,6 +3782,36 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         } else {
           afterWrap.classList.add('hidden');
           afterEl.innerHTML = '';
+        }
+
+        const rdRabList = document.getElementById('rd-rab-list');
+        if (rdRabList) {
+          const linkedRabs = (state.documents || []).filter(d =>
+            d.category === 'RAB Pemeliharaan' && Array.isArray(d.linkedRecordIds) && d.linkedRecordIds.includes(rec.id)
+          );
+          if (!linkedRabs.length) {
+            rdRabList.innerHTML = '<p class="text-xs text-slate-400 italic">Belum ditautkan ke RAB Pemeliharaan.</p>';
+          } else {
+            rdRabList.innerHTML = linkedRabs.map(d => `
+              <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(d.title)}</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">TA ${escapeHtml(d.fiscalYear || '-')} • ${escapeHtml(d.reviewStatus || 'Draft')}</p>
+                </div>
+                <button type="button" data-rd-open-rab="${escapeHtml(d.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>Lihat RAB</span>
+                </button>
+              </div>
+            `).join('');
+            rdRabList.querySelectorAll('[data-rd-open-rab]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const rabId = btn.getAttribute('data-rd-open-rab');
+                document.getElementById('record-detail-modal').classList.add('hidden');
+                if (typeof openDocReviewModal === 'function') openDocReviewModal(rabId);
+              });
+            });
+          }
         }
 
         lucide.createIcons({ nodes: [document.getElementById('record-detail-modal')] });
@@ -4740,6 +4834,135 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
       }
 
+      let formSelectedRabIds = [];
+
+      function renderFormRabChecklist() {
+        const listEl = document.getElementById('input-rab-list');
+        const countEl = document.getElementById('input-rab-count');
+        const searchEl = document.getElementById('input-rab-search');
+        if (!listEl || !countEl) return;
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const rabs = (state.documents || [])
+          .filter(d => d.category === 'RAB Pemeliharaan')
+          .filter(d => !q || (d.title || '').toLowerCase().includes(q) || (d.fiscalYear || '').toLowerCase().includes(q) || (d.fileName || '').toLowerCase().includes(q));
+        countEl.textContent = `${formSelectedRabIds.length} RAB`;
+        if (!rabs.length) {
+          listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-2">Belum ada file RAB Pemeliharaan yang cocok.</div>';
+          return;
+        }
+        listEl.innerHTML = rabs.map(d => {
+          const checked = formSelectedRabIds.includes(d.id);
+          const linkCount = Array.isArray(d.linkedRecordIds) ? d.linkedRecordIds.length : 0;
+          return `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg border ${checked ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-white'} hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" value="${escapeHtml(d.id)}" ${checked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(d.title)}</p>
+                <p class="text-[11px] text-slate-500 truncate">TA ${escapeHtml(d.fiscalYear || '-')} • ${escapeHtml(d.reviewStatus || 'Draft')} • ${linkCount} kerusakan tertaut</p>
+              </div>
+            </label>
+          `;
+        }).join('');
+        listEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const val = cb.value;
+            if (cb.checked) {
+              if (!formSelectedRabIds.includes(val)) formSelectedRabIds.push(val);
+            } else {
+              formSelectedRabIds = formSelectedRabIds.filter(x => x !== val);
+            }
+            renderFormRabChecklist();
+          });
+        });
+      }
+
+      document.getElementById('input-rab-search')?.addEventListener('input', renderFormRabChecklist);
+
+      let activePdfRenderToken = 0;
+      async function renderInlinePdfPreview(container, url, doc) {
+        const token = ++activePdfRenderToken;
+        if (typeof pdfjsLib === 'undefined') {
+          container.innerHTML = `<iframe src="${escapeHtml(url)}" class="w-full h-[62vh] min-h-[380px] border-0"></iframe>`;
+          return;
+        }
+        try {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+          container.innerHTML = `
+            <div class="w-full h-[62vh] min-h-[380px] flex flex-col bg-slate-100">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white border-b border-slate-200 text-xs shrink-0">
+                <span id="pdf-page-info" class="font-bold text-slate-700">Memuat halaman PDF...</span>
+                <div class="flex items-center gap-1">
+                  <button id="btn-pdf-zoom-out" type="button" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700">-</button>
+                  <span id="pdf-zoom-label" class="px-2 font-semibold text-slate-600">100%</span>
+                  <button id="btn-pdf-zoom-in" type="button" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700">+</button>
+                </div>
+              </div>
+              <div id="pdf-canvas-scroll" class="flex-1 overflow-auto p-3 space-y-3 flex flex-col items-center"></div>
+            </div>
+          `;
+          let loadingTask;
+          if (doc && doc.fileData && doc.fileData.startsWith('data:')) {
+            const b64 = doc.fileData.split(',')[1] || '';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            loadingTask = pdfjsLib.getDocument({ data: bytes });
+          } else {
+            loadingTask = pdfjsLib.getDocument(url);
+          }
+          const pdf = await loadingTask.promise;
+          if (token !== activePdfRenderToken) return;
+          const infoEl = document.getElementById('pdf-page-info');
+          const scrollEl = document.getElementById('pdf-canvas-scroll');
+          const zoomLabel = document.getElementById('pdf-zoom-label');
+          if (!scrollEl) return;
+          let zoomFactor = 1.0;
+
+          async function drawPages() {
+            if (token !== activePdfRenderToken) return;
+            scrollEl.innerHTML = '';
+            if (infoEl) infoEl.textContent = `Total ${pdf.numPages} halaman`;
+            if (zoomLabel) zoomLabel.textContent = `${Math.round(zoomFactor * 100)}%`;
+            const availWidth = Math.max(260, scrollEl.clientWidth - 28);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+              if (token !== activePdfRenderToken) return;
+              const page = await pdf.getPage(pageNum);
+              const baseViewport = page.getViewport({ scale: 1 });
+              const fitScale = (availWidth / baseViewport.width) * zoomFactor;
+              const viewport = page.getViewport({ scale: fitScale });
+              const wrap = document.createElement('div');
+              wrap.className = 'bg-white shadow-md rounded-lg overflow-hidden border border-slate-200 shrink-0';
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.floor(viewport.width * dpr);
+              canvas.height = Math.floor(viewport.height * dpr);
+              canvas.style.width = `${Math.floor(viewport.width)}px`;
+              canvas.style.height = `${Math.floor(viewport.height)}px`;
+              const ctx = canvas.getContext('2d');
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              wrap.appendChild(canvas);
+              const badge = document.createElement('div');
+              badge.className = 'text-[10px] font-semibold text-slate-400 text-center py-1 bg-slate-50 border-t border-slate-100';
+              badge.textContent = `Halaman ${pageNum} dari ${pdf.numPages}`;
+              wrap.appendChild(badge);
+              scrollEl.appendChild(wrap);
+              await page.render({ canvasContext: ctx, viewport }).promise;
+            }
+          }
+
+          document.getElementById('btn-pdf-zoom-out')?.addEventListener('click', () => {
+            if (zoomFactor > 0.6) { zoomFactor = Math.round((zoomFactor - 0.2) * 10) / 10; drawPages(); }
+          });
+          document.getElementById('btn-pdf-zoom-in')?.addEventListener('click', () => {
+            if (zoomFactor < 2.2) { zoomFactor = Math.round((zoomFactor + 0.2) * 10) / 10; drawPages(); }
+          });
+          await drawPages();
+        } catch (err) {
+          if (token !== activePdfRenderToken) return;
+          container.innerHTML = `<iframe src="${escapeHtml(url)}" class="w-full h-[62vh] min-h-[380px] border-0"></iframe>`;
+        }
+      }
+
       function openDocReviewModal(docId) {
         const doc = (state.documents || []).find(d => d.id === docId);
         if (!doc) return;
@@ -4795,7 +5018,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         if (!previewUrl) {
           previewBox.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">File pratinjau belum tersedia di perangkat ini.</div>`;
         } else if (isPdf) {
-          previewBox.innerHTML = `<iframe src="${escapeHtml(previewUrl)}" class="w-full h-[62vh] min-h-[380px] border-0"></iframe>`;
+          renderInlinePdfPreview(previewBox, previewUrl, doc);
         } else if (isImg) {
           previewBox.innerHTML = `<img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(doc.title)}" class="max-h-[62vh] w-auto object-contain p-2" />`;
         } else if (isCsv && (doc.fileData || doc.fileUrl)) {
