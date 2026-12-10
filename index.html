@@ -2101,6 +2101,11 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       }
 
+      function formatRupiah(val) {
+        const n = Number(val) || 0;
+        return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+      }
+
       function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
