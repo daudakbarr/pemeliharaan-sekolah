@@ -4339,33 +4339,44 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             if (!resDocs.error && Array.isArray(resDocs.data)) {
               const localMap = {};
               (state.documents || []).forEach(d => { localMap[d.id] = d; });
-              state.documents = resDocs.data.map(doc => ({
-                id: doc.id,
-                title: doc.title || doc.file_name || 'Dokumen',
-                category: doc.category || 'Lainnya',
-                fiscalYear: doc.fiscal_year || '2026',
-                fileName: doc.file_name || 'dokumen',
-                fileType: doc.file_type || '',
-                fileSize: Number(doc.file_size) || 0,
-                fileUrl: doc.file_url || '',
-                storagePath: doc.storage_path || '',
-                fileData: (localMap[doc.id] && localMap[doc.id].fileData) ? localMap[doc.id].fileData : '',
-                reviewStatus: doc.review_status || 'Draft',
-                reviewBudget: doc.review_budget || '',
-                reviewNotes: doc.review_notes || '',
-                reviewedBy: doc.reviewed_by || '',
-                uploadedBy: doc.uploaded_by || '',
-                linkedRecordIds: (() => { try { const a = JSON.parse(doc.linked_record_ids || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(),
-                updatedAt: doc.updated_at || doc.created_at || new Date().toISOString(),
-                createdAt: doc.created_at || new Date().toISOString()
-              }));
+              const remoteIds = new Set();
+              const mergedDocs = resDocs.data.map(doc => {
+                remoteIds.add(doc.id);
+                return {
+                  id: doc.id,
+                  title: doc.title || doc.file_name || 'Dokumen',
+                  category: doc.category || 'Lainnya',
+                  fiscalYear: doc.fiscal_year || '2026',
+                  fileName: doc.file_name || 'dokumen',
+                  fileType: doc.file_type || '',
+                  fileSize: Number(doc.file_size) || 0,
+                  fileUrl: doc.file_url || '',
+                  storagePath: doc.storage_path || '',
+                  fileData: (localMap[doc.id] && localMap[doc.id].fileData) ? localMap[doc.id].fileData : '',
+                  reviewStatus: doc.review_status || 'Draft',
+                  reviewBudget: doc.review_budget || '',
+                  reviewNotes: doc.review_notes || '',
+                  reviewedBy: doc.reviewed_by || '',
+                  uploadedBy: doc.uploaded_by || '',
+                  linkedRecordIds: (() => { try { const a = JSON.parse(doc.linked_record_ids || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(),
+                  updatedAt: doc.updated_at || doc.created_at || new Date().toISOString(),
+                  createdAt: doc.created_at || new Date().toISOString()
+                };
+              });
+              // Preserve local documents not yet present in Supabase so they are never wiped
+              (state.documents || []).forEach(localDoc => {
+                if (localDoc && localDoc.id && !remoteIds.has(localDoc.id)) {
+                  mergedDocs.push(localDoc);
+                }
+              });
+              state.documents = mergedDocs;
               saveState();
               if (currentTab === 'pengadaan') renderPengadaan();
               if (currentTab === 'rab') renderRab();
             }
           } catch (eDoc) {}
         } catch (err) {
-          showToast('Gagal memuat dari Supabase: ' + (err.message || 'cek koneksi/tabel'), true);
+          showToast('Gagal memuat dari Supabase (' + (err.message || 'cek koneksi internet/proyek Supabase') + '). Menampilkan data lokal.', true);
         }
       }
 
@@ -4541,6 +4552,30 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
               }))
             );
             if (e2) throw e2;
+          }
+          if (state.documents && state.documents.length) {
+            const { error: e3 } = await sbClient.from('sarpras_documents').upsert(
+              state.documents.map(doc => ({
+                id: doc.id,
+                title: doc.title || 'Dokumen',
+                category: doc.category || 'Lainnya',
+                fiscal_year: doc.fiscalYear || '2026',
+                file_name: doc.fileName || 'dokumen',
+                file_type: doc.fileType || '',
+                file_size: Number(doc.fileSize) || 0,
+                file_url: doc.fileUrl || '',
+                storage_path: doc.storagePath || '',
+                review_status: doc.reviewStatus || 'Draft',
+                review_budget: doc.reviewBudget || '',
+                review_notes: doc.reviewNotes || '',
+                reviewed_by: doc.reviewedBy || '',
+                uploaded_by: doc.uploadedBy || '',
+                linked_record_ids: JSON.stringify(Array.isArray(doc.linkedRecordIds) ? doc.linkedRecordIds : []),
+                updated_at: doc.updatedAt || new Date().toISOString()
+              })),
+              { onConflict: 'id' }
+            );
+            if (e3) throw e3;
           }
           showToast('Semua data lokal berhasil diupload ke Supabase');
           sbFetchAll();
