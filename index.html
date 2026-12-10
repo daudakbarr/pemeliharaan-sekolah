@@ -1556,20 +1556,51 @@ ALTER TABLE sarpras_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sarpras_identity ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sarpras_documents ADD COLUMN IF NOT EXISTS linked_record_ids TEXT DEFAULT '[]';
 ALTER TABLE sarpras_documents ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public access rooms" ON sarpras_rooms;
 CREATE POLICY "Public access rooms" ON sarpras_rooms FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public access records" ON sarpras_records;
 CREATE POLICY "Public access records" ON sarpras_records FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public access identity" ON sarpras_identity;
 CREATE POLICY "Public access identity" ON sarpras_identity FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public access documents" ON sarpras_documents;
 CREATE POLICY "Public access documents" ON sarpras_documents FOR ALL USING (true) WITH CHECK (true);
+
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON TABLE sarpras_rooms, sarpras_records, sarpras_identity, sarpras_documents TO anon, authenticated;
-ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sarpras_identity, sarpras_documents;
+
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_records;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_identity;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_documents;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('sarpras-docs', 'sarpras-docs', true)
 ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public read sarpras-docs" ON storage.objects;
 CREATE POLICY "Public read sarpras-docs" ON storage.objects FOR SELECT USING (bucket_id = 'sarpras-docs');
+DROP POLICY IF EXISTS "Public insert sarpras-docs" ON storage.objects;
 CREATE POLICY "Public insert sarpras-docs" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'sarpras-docs');
+DROP POLICY IF EXISTS "Public update sarpras-docs" ON storage.objects;
 CREATE POLICY "Public update sarpras-docs" ON storage.objects FOR UPDATE USING (bucket_id = 'sarpras-docs');
+DROP POLICY IF EXISTS "Public delete sarpras-docs" ON storage.objects;
 CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (bucket_id = 'sarpras-docs');</pre>
       </div>
     </div>
