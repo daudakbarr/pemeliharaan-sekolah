@@ -225,6 +225,14 @@
             <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
             <span>Lokasi & Sarana</span>
           </button>
+          <button type="button" data-tab="pengadaan" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
+            <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
+            <span>Pengadaan</span>
+          </button>
+          <button type="button" data-tab="rab" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+            <span>RAB Pemeliharaan</span>
+          </button>
           <button type="button" data-tab="laporan" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
             <span>Rekap</span>
@@ -722,6 +730,113 @@
       <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
+    <!-- TAB PENGADAAN: UPLOAD DOKUMEN PENGADAAN / RKBMD & KOLOM REVIEW -->
+    <section id="tab-pengadaan" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Dokumen</p>
+          <p id="pgd-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Draft / Baru</p>
+          <p id="pgd-kpi-draft" class="text-2xl font-extrabold text-slate-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Perlu Revisi</p>
+          <p id="pgd-kpi-revisi" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Disetujui / Selesai</p>
+          <p id="pgd-kpi-approved" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="pgd-search" type="text" placeholder="Cari dokumen pengadaan, RKBMD, nama file, atau catatan review..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pgd-filter-category" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Jenis</option>
+              <option value="RKBMD Pengadaan">RKBMD Pengadaan</option>
+              <option value="Pengadaan Barang">Pengadaan Barang</option>
+              <option value="RKAS / BOS">RKAS / BOS</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <select id="pgd-filter-status" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Status</option>
+              <option value="Draft">Draft</option>
+              <option value="Perlu Revisi">Perlu Revisi</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+            <button id="btn-open-pgd-upload" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>Upload Pengadaan</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="pgd-count-label">Menampilkan 0 dokumen</span>
+          <span class="hidden sm:inline text-emerald-700 font-medium">Klik dokumen untuk membuka pratinjau &amp; kolom review</span>
+        </div>
+      </div>
+
+      <div id="pgd-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- TAB RAB PEMELIHARAAN: UPLOAD RAB PER JUDUL PEKERJAAN & TAUTKAN BANYAK KERUSAKAN -->
+    <section id="tab-rab" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Berkas RAB</p>
+          <p id="rab-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Draft / Baru</p>
+          <p id="rab-kpi-draft" class="text-2xl font-extrabold text-slate-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Perlu Revisi</p>
+          <p id="rab-kpi-revisi" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Disetujui / Selesai</p>
+          <p id="rab-kpi-approved" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="rab-search" type="text" placeholder="Cari judul RAB (misal: Pengecatan Kelas), ruangan terkait, atau catatan..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rab-filter-status" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Status</option>
+              <option value="Draft">Draft</option>
+              <option value="Perlu Revisi">Perlu Revisi</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+            <button id="btn-open-rab-upload" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>Upload RAB</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="rab-count-label">Menampilkan 0 berkas RAB</span>
+          <span class="hidden sm:inline text-emerald-700 font-medium">Satu RAB dapat ditautkan ke banyak ruang / catatan kerusakan</span>
+        </div>
+      </div>
+
+      <div id="rab-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
     <!-- TAB 4: REKAP & GRAFIK -->
     <section id="tab-laporan" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -996,6 +1111,203 @@
     </div>
   </div>
 
+  <!-- Modal Upload Dokumen (Pengadaan / RAB Pemeliharaan) -->
+  <div id="doc-upload-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="file-up" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="doc-upload-modal-title" class="text-base font-bold text-slate-900">Upload Dokumen</h3>
+            <p id="doc-upload-modal-sub" class="text-xs text-slate-500">Tersimpan ke database agar bisa direview bersama tim.</p>
+          </div>
+        </div>
+        <button id="btn-close-doc-upload" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="doc-upload-form" class="space-y-3.5">
+        <input id="doc-module-input" type="hidden" value="pengadaan" />
+        <div>
+          <label for="doc-file-input" class="block text-xs font-semibold text-slate-700 mb-1">Pilih File (PDF, CSV, Excel, Word, Gambar) <span class="text-rose-500">*</span></label>
+          <label for="doc-file-input" class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 rounded-xl p-4 cursor-pointer transition text-center">
+            <i data-lucide="upload-cloud" class="w-7 h-7 text-emerald-600 mb-1"></i>
+            <span id="doc-file-chosen" class="text-xs font-semibold text-slate-700">Klik untuk pilih file dari perangkat</span>
+            <span class="text-[11px] text-slate-400 mt-0.5">Mendukung PDF, CSV, XLSX, DOCX, JPG, PNG</span>
+          </label>
+          <input id="doc-file-input" type="file" required accept=".pdf,.csv,.xlsx,.xls,.doc,.docx,.png,.jpg,.jpeg,.webp" class="hidden" />
+        </div>
+
+        <div>
+          <label for="doc-title-input" class="block text-xs font-semibold text-slate-700 mb-1">Judul Pekerjaan / Dokumen <span class="text-rose-500">*</span></label>
+          <input id="doc-title-input" type="text" required placeholder="Contoh: RKBMD Pengadaan TA 2026 / RAB Pengecatan Ruang Kelas" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="doc-category-wrap">
+            <label for="doc-category-input" class="block text-xs font-semibold text-slate-700 mb-1">Jenis Dokumen</label>
+            <select id="doc-category-input" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="RKBMD Pengadaan">RKBMD Pengadaan</option>
+              <option value="Pengadaan Barang">Pengadaan Barang</option>
+              <option value="RKAS / BOS">RKAS / BOS</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label for="doc-year-input" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Anggaran</label>
+            <input id="doc-year-input" type="text" value="2026" placeholder="2026" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="doc-uploader-input" class="block text-xs font-semibold text-slate-700 mb-1">Diunggah Oleh</label>
+            <input id="doc-uploader-input" type="text" placeholder="Nama pengunggah / staf" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="doc-budget-input" class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Anggaran (Opsional)</label>
+            <input id="doc-budget-input" type="text" placeholder="Contoh: Rp 25.000.000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Khusus RAB Pemeliharaan: Pilih banyak kerusakan / ruangan yang dicakup RAB ini -->
+        <div id="doc-upload-links-wrap" class="hidden space-y-2 border border-emerald-200 bg-emerald-50/40 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-emerald-900">Tautkan Kerusakan / Ruangan yang Masuk RAB Ini</label>
+            <span id="doc-upload-links-count" class="text-[11px] font-bold text-emerald-700">0 dipilih</span>
+          </div>
+          <input id="doc-upload-links-search" type="text" placeholder="Cari nama ruangan atau jenis kerusakan..." class="w-full px-2.5 py-1.5 text-xs border border-emerald-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div id="doc-upload-links-list" class="max-h-40 overflow-y-auto space-y-1 pr-1"></div>
+        </div>
+
+        <div>
+          <label for="doc-notes-input" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Awal (Opsional)</label>
+          <textarea id="doc-notes-input" rows="2" placeholder="Keterangan singkat isi dokumen atau hal yang perlu dicek..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-cancel-doc-upload" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button id="btn-submit-doc-upload" type="submit" class="px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">Simpan &amp; Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau Dokumen & Kolom Review (2 Kolom) -->
+  <div id="doc-review-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-6xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Header -->
+      <div class="px-5 py-3.5 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="dr-category-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-bold">Pengadaan</span>
+            <span id="dr-year-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">TA 2026</span>
+            <span id="dr-status-badge" class="px-2 py-0.5 rounded-full bg-white text-emerald-800 text-[11px] font-extrabold">Draft</span>
+          </div>
+          <h3 id="dr-title" class="text-base sm:text-lg font-extrabold leading-snug truncate">Judul Dokumen</h3>
+          <p id="dr-meta" class="text-xs text-emerald-100 truncate">Nama file • Ukuran</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="dr-open-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 text-white rounded-lg border border-white/25 transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Buka Tab</span>
+          </a>
+          <a id="dr-download-link" href="#" download="" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-white text-emerald-800 hover:bg-emerald-50 rounded-lg shadow-sm transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Unduh</span>
+          </a>
+          <button id="btn-close-doc-review" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Column Body: Pratinjau File (Kiri) + Kolom Review (Kanan) -->
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-0">
+        <!-- Left: Document Preview -->
+        <div class="lg:col-span-7 bg-slate-100 p-3 sm:p-4 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col min-h-[360px] lg:min-h-[540px]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Pratinjau Dokumen</span>
+            </span>
+            <span id="dr-storage-badge" class="text-[11px] font-semibold text-slate-500"></span>
+          </div>
+          <div id="dr-preview-box" class="flex-1 flex items-center justify-center bg-white rounded-xl border border-slate-200 overflow-hidden min-h-[320px]"></div>
+        </div>
+
+        <!-- Right: Kolom Review -->
+        <div class="lg:col-span-5 p-4 sm:p-5 bg-white flex flex-col justify-between space-y-4">
+          <form id="doc-review-form" class="space-y-3.5">
+            <input id="dr-doc-id" type="hidden" />
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="message-square-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Kolom Review &amp; Catatan</span>
+              </h4>
+              <span id="dr-updated-at" class="text-[11px] text-slate-400"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="dr-review-status" class="block text-xs font-semibold text-slate-700 mb-1">Status Review</label>
+                <select id="dr-review-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="Draft">Draft</option>
+                  <option value="Perlu Revisi">Perlu Revisi</option>
+                  <option value="Disetujui">Disetujui</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
+              <div>
+                <label for="dr-review-budget" class="block text-xs font-semibold text-slate-700 mb-1">Total / Estimasi Anggaran</label>
+                <input id="dr-review-budget" type="text" placeholder="Contoh: Rp 45.000.000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="dr-reviewed-by" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pereview</label>
+              <input id="dr-reviewed-by" type="text" placeholder="Contoh: Kepala Sekolah / Waka Sarpras" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Khusus RAB Pemeliharaan: Tautan Banyak Ruangan / Kerusakan -->
+            <div id="dr-links-wrap" class="hidden space-y-2 border border-emerald-200 bg-emerald-50/40 rounded-xl p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-900">Ruangan / Kerusakan dalam RAB Ini</span>
+                <span id="dr-links-count" class="text-[11px] font-bold text-emerald-700">0 titik</span>
+              </div>
+              <input id="dr-links-search" type="text" placeholder="Filter ruangan / kerusakan..." class="w-full px-2.5 py-1.5 text-xs border border-emerald-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <div id="dr-links-list" class="max-h-36 overflow-y-auto space-y-1 pr-1"></div>
+            </div>
+
+            <div>
+              <label for="dr-review-notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Review / Poin Perubahan</label>
+              <textarea id="dr-review-notes" rows="5" placeholder="Tulis hasil review, item yang perlu direvisi, penyesuaian jumlah/harga, atau catatan persetujuan..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed"></textarea>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 text-xs text-slate-600 space-y-1">
+              <p><span class="font-semibold text-slate-700">Diunggah oleh:</span> <span id="dr-uploaded-by">-</span></p>
+              <p><span class="font-semibold text-slate-700">Tanggal upload:</span> <span id="dr-created-at">-</span></p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button id="btn-delete-doc-modal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Hapus</span>
+              </button>
+              <button id="btn-save-doc-review" type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Review</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Konfirmasi Hapus -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
@@ -1219,15 +1531,46 @@ CREATE TABLE IF NOT EXISTS sarpras_identity (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS sarpras_documents (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  fiscal_year TEXT DEFAULT '2026',
+  file_name TEXT NOT NULL,
+  file_type TEXT DEFAULT '',
+  file_size BIGINT DEFAULT 0,
+  file_url TEXT DEFAULT '',
+  storage_path TEXT DEFAULT '',
+  review_status TEXT DEFAULT 'Draft',
+  review_budget TEXT DEFAULT '',
+  review_notes TEXT DEFAULT '',
+  reviewed_by TEXT DEFAULT '',
+  uploaded_by TEXT DEFAULT '',
+  linked_record_ids TEXT DEFAULT '[]',
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 ALTER TABLE sarpras_rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sarpras_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sarpras_identity ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sarpras_documents ADD COLUMN IF NOT EXISTS linked_record_ids TEXT DEFAULT '[]';
+ALTER TABLE sarpras_documents ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public access rooms" ON sarpras_rooms FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public access records" ON sarpras_records FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public access identity" ON sarpras_identity FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access documents" ON sarpras_documents FOR ALL USING (true) WITH CHECK (true);
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT ALL ON TABLE sarpras_rooms, sarpras_records, sarpras_identity TO anon, authenticated;
-ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sarpras_identity;</pre>
+GRANT ALL ON TABLE sarpras_rooms, sarpras_records, sarpras_identity, sarpras_documents TO anon, authenticated;
+ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sarpras_identity, sarpras_documents;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('sarpras-docs', 'sarpras-docs', true)
+ON CONFLICT (id) DO NOTHING;
+CREATE POLICY "Public read sarpras-docs" ON storage.objects FOR SELECT USING (bucket_id = 'sarpras-docs');
+CREATE POLICY "Public insert sarpras-docs" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'sarpras-docs');
+CREATE POLICY "Public update sarpras-docs" ON storage.objects FOR UPDATE USING (bucket_id = 'sarpras-docs');
+CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (bucket_id = 'sarpras-docs');</pre>
       </div>
     </div>
   </div>
@@ -1388,7 +1731,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             date: '2026-12-07',
             photo: ''
           }
-        ]
+        ],
+        documents: []
       };
 
       let state = loadState();
@@ -1535,7 +1879,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.records)) {
-              return parsed;
+              return { ...parsed, documents: Array.isArray(parsed.documents) ? parsed.documents : [] };
             }
           }
         } catch (e) {
@@ -1592,7 +1936,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             req.onerror = () => reject(req.error);
           });
           db.close();
-          return (data && Array.isArray(data.rooms) && Array.isArray(data.records)) ? data : null;
+          return (data && Array.isArray(data.rooms) && Array.isArray(data.records)) ? { ...data, documents: Array.isArray(data.documents) ? data.documents : [] } : null;
         } catch (e) {
           return null;
         }
@@ -1609,7 +1953,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           try {
             const liteState = {
               rooms: state.rooms,
-              records: state.records.map(r => ({ ...r, photo: '', afterPhotos: '' }))
+              records: state.records.map(r => ({ ...r, photo: '', afterPhotos: '' })),
+              documents: (state.documents || []).map(d => ({ ...d, fileData: '' }))
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(liteState));
           } catch (e2) {}
@@ -1665,6 +2010,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         kerusakan: ['Data Kerusakan', 'Daftar lengkap temuan kerusakan dan status perbaikan', 'clipboard-list'],
         catat: ['Catat Kerusakan', 'Input temuan kerusakan sarana dan prasarana baru', 'plus-circle'],
         ruangan: ['Lokasi & Sarana', 'Master ruangan, bangunan, dan fasilitas sanitasi', 'building-2'],
+        pengadaan: ['Pengadaan', 'Upload RKBMD Pengadaan, RKAS & Kolom Review', 'shopping-bag'],
+        rab: ['RAB Pemeliharaan', 'RAB per judul pekerjaan yang mencakup banyak kerusakan ruang', 'file-spreadsheet'],
         laporan: ['Rekap & Grafik', 'Statistik kerusakan berdasarkan komponen dan lokasi', 'bar-chart-3'],
         data: ['Data (Ekspor & Impor)', 'Unduh laporan CSV/JSON dan impor data massal', 'database'],
         identitas: ['Identitas Sekolah', 'Pengaturan nama sekolah, pimpinan, logo, dan PIN aplikasi', 'id-card']
@@ -1713,6 +2060,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
         }
         if (tabName === 'ruangan') {
           renderRooms();
+        }
+        if (tabName === 'pengadaan') {
+          renderPengadaan();
+        }
+        if (tabName === 'rab') {
+          renderRab();
         }
         if (tabName === 'ringkasan' || tabName === 'kerusakan') {
           renderSummary();
@@ -3752,6 +4105,37 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
               if (currentTab === 'identitas') populateIdentityForm();
             }
           } catch (eId) {}
+
+          try {
+            const resDocs = await sbClient.from('sarpras_documents').select('*').order('created_at', { ascending: false });
+            if (!resDocs.error && Array.isArray(resDocs.data)) {
+              const localMap = {};
+              (state.documents || []).forEach(d => { localMap[d.id] = d; });
+              state.documents = resDocs.data.map(doc => ({
+                id: doc.id,
+                title: doc.title || doc.file_name || 'Dokumen',
+                category: doc.category || 'Lainnya',
+                fiscalYear: doc.fiscal_year || '2026',
+                fileName: doc.file_name || 'dokumen',
+                fileType: doc.file_type || '',
+                fileSize: Number(doc.file_size) || 0,
+                fileUrl: doc.file_url || '',
+                storagePath: doc.storage_path || '',
+                fileData: (localMap[doc.id] && localMap[doc.id].fileData) ? localMap[doc.id].fileData : '',
+                reviewStatus: doc.review_status || 'Draft',
+                reviewBudget: doc.review_budget || '',
+                reviewNotes: doc.review_notes || '',
+                reviewedBy: doc.reviewed_by || '',
+                uploadedBy: doc.uploaded_by || '',
+                linkedRecordIds: (() => { try { const a = JSON.parse(doc.linked_record_ids || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(),
+                updatedAt: doc.updated_at || doc.created_at || new Date().toISOString(),
+                createdAt: doc.created_at || new Date().toISOString()
+              }));
+              saveState();
+              if (currentTab === 'pengadaan') renderPengadaan();
+              if (currentTab === 'rab') renderRab();
+            }
+          } catch (eDoc) {}
         } catch (err) {
           showToast('Gagal memuat dari Supabase: ' + (err.message || 'cek koneksi/tabel'), true);
         }
@@ -3860,6 +4244,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
             .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_rooms' }, () => sbFetchAll())
             .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_records' }, () => sbFetchAll())
             .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_identity' }, () => sbFetchAll())
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'sarpras_documents' }, () => sbFetchAll())
             .subscribe();
           if (!silent) showToast('Terhubung ke Supabase');
           return true;
@@ -4044,6 +4429,533 @@ ALTER PUBLICATION supabase_realtime ADD TABLE sarpras_rooms, sarpras_records, sa
           errEl.classList.remove('hidden');
         }
       });
+
+      // --- PENGADAAN & RAB PEMELIHARAAN (SEPARATE MENUS + MULTI-LINKED RECORDS + KOLOM REVIEW) ---
+      let activeDocBlobUrl = null;
+      let uploadSelectedRecordIds = new Set();
+      let reviewSelectedRecordIds = new Set();
+
+      function formatFileSize(bytes) {
+        const b = Number(bytes) || 0;
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function docStatusBadgeClass(status) {
+        if (status === 'Disetujui' || status === 'Selesai') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        if (status === 'Perlu Revisi') return 'bg-amber-100 text-amber-800 border-amber-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
+      function getFileExtBadge(fileName, fileType) {
+        const ext = (fileName || '').split('.').pop().toLowerCase();
+        if (ext === 'pdf' || (fileType || '').includes('pdf')) return { label: 'PDF', cls: 'bg-rose-100 text-rose-700 border-rose-200' };
+        if (['csv', 'xlsx', 'xls'].includes(ext)) return { label: ext.toUpperCase(), cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+        if (['png', 'jpg', 'jpeg', 'webp'].includes(ext) || (fileType || '').startsWith('image/')) return { label: 'IMG', cls: 'bg-sky-100 text-sky-700 border-sky-200' };
+        if (['doc', 'docx'].includes(ext)) return { label: 'DOC', cls: 'bg-indigo-100 text-indigo-700 border-indigo-200' };
+        return { label: (ext || 'FILE').toUpperCase().slice(0, 4), cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+      }
+
+      function isRabDoc(d) {
+        return d && d.category === 'RAB Pemeliharaan';
+      }
+
+      function getLinkedRecordSummaries(ids) {
+        if (!Array.isArray(ids) || !ids.length) return [];
+        return ids.map(rid => {
+          const rec = (state.records || []).find(r => r.id === rid);
+          if (!rec) return null;
+          const room = getRoomById(rec.roomId);
+          return `${room ? room.name : 'Ruang'} (${rec.component || 'Kerusakan'})`;
+        }).filter(Boolean);
+      }
+
+      function renderRecordChecklist(containerId, countId, searchInputId, selectedSet) {
+        const listEl = document.getElementById(containerId);
+        const countEl = document.getElementById(countId);
+        if (!listEl) return;
+        const q = (document.getElementById(searchInputId)?.value || '').trim().toLowerCase();
+        if (countEl) countEl.textContent = `${selectedSet.size} dipilih`;
+
+        const records = (state.records || []).filter(r => {
+          const room = getRoomById(r.roomId);
+          const hay = `${room ? room.name : ''} ${r.component || ''} ${r.severity || ''} ${r.status || ''}`.toLowerCase();
+          return !q || hay.includes(q);
+        });
+
+        if (!records.length) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 py-2 text-center">${(state.records || []).length ? 'Tidak ada kerusakan yang cocok.' : 'Belum ada data kerusakan tercatat.'}</p>`;
+          return;
+        }
+
+        listEl.innerHTML = records.map(r => {
+          const room = getRoomById(r.roomId);
+          const checked = selectedSet.has(r.id) ? 'checked' : '';
+          return `
+            <label class="flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 cursor-pointer text-xs">
+              <input type="checkbox" value="${escapeHtml(r.id)}" ${checked} class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 link-rec-cb" />
+              <div class="min-w-0 flex-1">
+                <span class="font-bold text-slate-800">${escapeHtml(room ? room.name : 'Ruang tidak diketahui')}</span>
+                <span class="text-slate-500"> • ${escapeHtml(r.component || '-')} (${escapeHtml(r.severity || '-')})</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">${escapeHtml(r.status || 'Dilaporkan')}</span>
+            </label>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.link-rec-cb').forEach(cb => {
+          cb.addEventListener('change', () => {
+            if (cb.checked) selectedSet.add(cb.value);
+            else selectedSet.delete(cb.value);
+            if (countEl) countEl.textContent = `${selectedSet.size} dipilih`;
+          });
+        });
+      }
+
+      async function sbSyncDocument(doc) {
+        if (!sbClient) return false;
+        const payload = {
+          id: doc.id,
+          title: doc.title || 'Dokumen',
+          category: doc.category || 'Lainnya',
+          fiscal_year: doc.fiscalYear || '2026',
+          file_name: doc.fileName || 'dokumen',
+          file_type: doc.fileType || '',
+          file_size: Number(doc.fileSize) || 0,
+          file_url: doc.fileUrl || '',
+          storage_path: doc.storagePath || '',
+          review_status: doc.reviewStatus || 'Draft',
+          review_budget: doc.reviewBudget || '',
+          review_notes: doc.reviewNotes || '',
+          reviewed_by: doc.reviewedBy || '',
+          uploaded_by: doc.uploadedBy || '',
+          linked_record_ids: JSON.stringify(Array.isArray(doc.linkedRecordIds) ? doc.linkedRecordIds : []),
+          updated_at: doc.updatedAt || new Date().toISOString()
+        };
+        try {
+          const { error } = await sbClient.from('sarpras_documents').upsert(payload, { onConflict: 'id' });
+          if (error) throw error;
+          return true;
+        } catch (err) {
+          showToast('Tersimpan lokal (jalankan SQL terbaru di menu Supabase agar sinkron ke tim)', true);
+          return false;
+        }
+      }
+
+      async function sbDeleteDocument(doc) {
+        if (!sbClient) return;
+        try {
+          if (doc.storagePath) {
+            await sbClient.storage.from('sarpras-docs').remove([doc.storagePath]);
+          }
+          const { error } = await sbClient.from('sarpras_documents').delete().eq('id', doc.id);
+          if (error) throw error;
+        } catch (err) {}
+      }
+
+      function buildDocCardsHtml(filtered, allCount, isRabMode) {
+        if (!filtered.length) {
+          return `
+            <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                <i data-lucide="folder-open" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">${allCount ? 'Tidak ada berkas yang cocok dengan filter' : (isRabMode ? 'Belum ada berkas RAB Pemeliharaan diunggah' : 'Belum ada dokumen Pengadaan diunggah')}</p>
+              <p class="text-xs text-slate-500">${isRabMode ? 'Klik <strong>Upload RAB</strong> untuk mengunggah RAB per judul pekerjaan (misal: Pengecatan Kelas) dan menautkannya ke banyak ruang.' : 'Klik <strong>Upload Pengadaan</strong> untuk mengunggah file RKBMD/RKAS agar bisa direview bersama tim.'}</p>
+            </div>
+          `;
+        }
+
+        return filtered.map(d => {
+          const ext = getFileExtBadge(d.fileName, d.fileType);
+          const stCls = docStatusBadgeClass(d.reviewStatus || 'Draft');
+          const updStr = d.updatedAt ? new Date(d.updatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+          const linkedSummaries = isRabMode ? getLinkedRecordSummaries(d.linkedRecordIds) : [];
+          const linkedHtml = linkedSummaries.length
+            ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">
+                 <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">${linkedSummaries.length} titik kerusakan:</span>
+                 ${linkedSummaries.slice(0, 3).map(s => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] truncate max-w-[170px]">${escapeHtml(s)}</span>`).join('')}
+                 ${linkedSummaries.length > 3 ? `<span class="text-[11px] font-semibold text-slate-500">+${linkedSummaries.length - 3} lainnya</span>` : ''}
+               </div>`
+            : (isRabMode ? `<p class="text-[11px] text-slate-400 italic">Belum ditautkan ke catatan kerusakan ruang</p>` : '');
+
+          return `
+            <div class="doc-card group bg-white hover:border-emerald-400 rounded-2xl border border-slate-200 p-4 shadow-sm transition cursor-pointer flex flex-col justify-between gap-3" data-doc-id="${escapeHtml(d.id)}">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-xl border ${ext.cls} flex items-center justify-center text-xs font-extrabold shrink-0">${ext.label}</div>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 leading-snug line-clamp-2">${escapeHtml(d.title)}</h4>
+                    <span class="px-2 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${stCls}">${escapeHtml(d.reviewStatus || 'Draft')}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">${escapeHtml(d.category)}</span>
+                    <span>TA ${escapeHtml(d.fiscalYear || '2026')}</span>
+                    <span>•</span>
+                    <span class="truncate max-w-[150px]">${escapeHtml(d.fileName)}</span>
+                    <span>(${formatFileSize(d.fileSize)})</span>
+                  </div>
+                </div>
+              </div>
+              ${linkedHtml}
+              ${d.reviewNotes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 line-clamp-2">${escapeHtml(d.reviewNotes)}</p>` : ''}
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                <div class="flex items-center gap-2 truncate">
+                  ${d.reviewBudget ? `<span class="font-bold text-emerald-700">${escapeHtml(d.reviewBudget)}</span><span>•</span>` : ''}
+                  <span class="truncate">${d.reviewedBy ? 'Review: ' + escapeHtml(d.reviewedBy) : 'Belum direview'} • ${updStr}</span>
+                </div>
+                <span class="text-emerald-700 font-bold inline-flex items-center gap-1 shrink-0">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>Buka &amp; Review</span>
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPengadaan() {
+        const docs = (state.documents || []).filter(d => !isRabDoc(d));
+        document.getElementById('pgd-kpi-total').textContent = docs.length;
+        document.getElementById('pgd-kpi-draft').textContent = docs.filter(d => !d.reviewStatus || d.reviewStatus === 'Draft').length;
+        document.getElementById('pgd-kpi-revisi').textContent = docs.filter(d => d.reviewStatus === 'Perlu Revisi').length;
+        document.getElementById('pgd-kpi-approved').textContent = docs.filter(d => d.reviewStatus === 'Disetujui' || d.reviewStatus === 'Selesai').length;
+
+        const q = (document.getElementById('pgd-search')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('pgd-filter-category')?.value || 'ALL';
+        const st = document.getElementById('pgd-filter-status')?.value || 'ALL';
+
+        const filtered = docs.filter(d => {
+          if (cat !== 'ALL' && d.category !== cat) return false;
+          if (st !== 'ALL' && (d.reviewStatus || 'Draft') !== st) return false;
+          if (q) {
+            const hay = `${d.title} ${d.fileName} ${d.category} ${d.fiscalYear} ${d.reviewNotes} ${d.reviewedBy} ${d.uploadedBy}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('pgd-count-label').textContent = `Menampilkan ${filtered.length} dari ${docs.length} dokumen`;
+        const listEl = document.getElementById('pgd-list');
+        listEl.innerHTML = buildDocCardsHtml(filtered, docs.length, false);
+        lucide.createIcons({ nodes: [listEl] });
+        listEl.querySelectorAll('.doc-card').forEach(card => {
+          card.addEventListener('click', () => openDocReviewModal(card.getAttribute('data-doc-id')));
+        });
+      }
+
+      function renderRab() {
+        const docs = (state.documents || []).filter(d => isRabDoc(d));
+        document.getElementById('rab-kpi-total').textContent = docs.length;
+        document.getElementById('rab-kpi-draft').textContent = docs.filter(d => !d.reviewStatus || d.reviewStatus === 'Draft').length;
+        document.getElementById('rab-kpi-revisi').textContent = docs.filter(d => d.reviewStatus === 'Perlu Revisi').length;
+        document.getElementById('rab-kpi-approved').textContent = docs.filter(d => d.reviewStatus === 'Disetujui' || d.reviewStatus === 'Selesai').length;
+
+        const q = (document.getElementById('rab-search')?.value || '').trim().toLowerCase();
+        const st = document.getElementById('rab-filter-status')?.value || 'ALL';
+
+        const filtered = docs.filter(d => {
+          if (st !== 'ALL' && (d.reviewStatus || 'Draft') !== st) return false;
+          if (q) {
+            const linkedText = getLinkedRecordSummaries(d.linkedRecordIds).join(' ');
+            const hay = `${d.title} ${d.fileName} ${d.fiscalYear} ${d.reviewNotes} ${d.reviewedBy} ${d.uploadedBy} ${linkedText}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('rab-count-label').textContent = `Menampilkan ${filtered.length} dari ${docs.length} berkas RAB`;
+        const listEl = document.getElementById('rab-list');
+        listEl.innerHTML = buildDocCardsHtml(filtered, docs.length, true);
+        lucide.createIcons({ nodes: [listEl] });
+        listEl.querySelectorAll('.doc-card').forEach(card => {
+          card.addEventListener('click', () => openDocReviewModal(card.getAttribute('data-doc-id')));
+        });
+      }
+
+      function openUploadModalFor(mode) {
+        document.getElementById('doc-upload-form').reset();
+        document.getElementById('doc-module-input').value = mode;
+        document.getElementById('doc-file-chosen').textContent = 'Klik untuk pilih file dari perangkat';
+        document.getElementById('doc-year-input').value = '2026';
+        document.getElementById('doc-uploader-input').value = identity.wakaName || '';
+        uploadSelectedRecordIds = new Set();
+
+        const isRab = mode === 'rab';
+        document.getElementById('doc-upload-modal-title').textContent = isRab ? 'Upload RAB Pemeliharaan' : 'Upload Dokumen Pengadaan';
+        document.getElementById('doc-upload-modal-sub').textContent = isRab
+          ? 'Buat RAB per judul pekerjaan dan tautkan ke banyak kerusakan ruang.'
+          : 'Unggah RKBMD atau dokumen pengadaan untuk direview tim.';
+        document.getElementById('doc-category-wrap').classList.toggle('hidden', isRab);
+        document.getElementById('doc-upload-links-wrap').classList.toggle('hidden', !isRab);
+        if (isRab) {
+          document.getElementById('doc-upload-links-search').value = '';
+          renderRecordChecklist('doc-upload-links-list', 'doc-upload-links-count', 'doc-upload-links-search', uploadSelectedRecordIds);
+        }
+        document.getElementById('doc-upload-modal').classList.remove('hidden');
+      }
+
+      function dataUrlToBlobUrl(dataUrl) {
+        try {
+          const parts = dataUrl.split(',');
+          const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+          const bin = atob(parts[1]);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return URL.createObjectURL(new Blob([arr], { type: mime }));
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function openDocReviewModal(docId) {
+        const doc = (state.documents || []).find(d => d.id === docId);
+        if (!doc) return;
+
+        if (activeDocBlobUrl) {
+          URL.revokeObjectURL(activeDocBlobUrl);
+          activeDocBlobUrl = null;
+        }
+
+        document.getElementById('dr-doc-id').value = doc.id;
+        document.getElementById('dr-title').textContent = doc.title || doc.fileName;
+        document.getElementById('dr-category-badge').textContent = doc.category || 'Lainnya';
+        document.getElementById('dr-year-badge').textContent = 'TA ' + (doc.fiscalYear || '2026');
+        document.getElementById('dr-status-badge').textContent = doc.reviewStatus || 'Draft';
+        document.getElementById('dr-meta').textContent = `${doc.fileName} • ${formatFileSize(doc.fileSize)}`;
+        document.getElementById('dr-storage-badge').textContent = doc.fileUrl && !doc.fileUrl.startsWith('data:') ? 'Tersimpan di Cloud Database' : 'Tersimpan di Perangkat';
+
+        document.getElementById('dr-review-status').value = doc.reviewStatus || 'Draft';
+        document.getElementById('dr-review-budget').value = doc.reviewBudget || '';
+        document.getElementById('dr-reviewed-by').value = doc.reviewedBy || identity.wakaName || '';
+        document.getElementById('dr-review-notes').value = doc.reviewNotes || '';
+        document.getElementById('dr-uploaded-by').textContent = doc.uploadedBy || '-';
+        document.getElementById('dr-created-at').textContent = doc.createdAt ? new Date(doc.createdAt).toLocaleString('id-ID') : '-';
+        document.getElementById('dr-updated-at').textContent = doc.updatedAt ? 'Update: ' + new Date(doc.updatedAt).toLocaleDateString('id-ID') : '';
+
+        const rabMode = isRabDoc(doc);
+        document.getElementById('dr-links-wrap').classList.toggle('hidden', !rabMode);
+        if (rabMode) {
+          reviewSelectedRecordIds = new Set(Array.isArray(doc.linkedRecordIds) ? doc.linkedRecordIds : []);
+          document.getElementById('dr-links-search').value = '';
+          renderRecordChecklist('dr-links-list', 'dr-links-count', 'dr-links-search', reviewSelectedRecordIds);
+        }
+
+        const srcUrl = doc.fileUrl || doc.fileData || '';
+        let previewUrl = srcUrl;
+        if (srcUrl.startsWith('data:')) {
+          activeDocBlobUrl = dataUrlToBlobUrl(srcUrl);
+          if (activeDocBlobUrl) previewUrl = activeDocBlobUrl;
+        }
+
+        const openLink = document.getElementById('dr-open-link');
+        const dlLink = document.getElementById('dr-download-link');
+        openLink.href = previewUrl || '#';
+        dlLink.href = previewUrl || '#';
+        dlLink.setAttribute('download', doc.fileName || 'dokumen');
+
+        const previewBox = document.getElementById('dr-preview-box');
+        const ext = (doc.fileName || '').split('.').pop().toLowerCase();
+        const isPdf = ext === 'pdf' || (doc.fileType || '').includes('pdf');
+        const isImg = ['png', 'jpg', 'jpeg', 'webp'].includes(ext) || (doc.fileType || '').startsWith('image/');
+        const isCsv = ext === 'csv';
+
+        if (!previewUrl) {
+          previewBox.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">File pratinjau belum tersedia di perangkat ini.</div>`;
+        } else if (isPdf) {
+          previewBox.innerHTML = `<iframe src="${escapeHtml(previewUrl)}" class="w-full h-[62vh] min-h-[380px] border-0"></iframe>`;
+        } else if (isImg) {
+          previewBox.innerHTML = `<img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(doc.title)}" class="max-h-[62vh] w-auto object-contain p-2" />`;
+        } else if (isCsv && (doc.fileData || doc.fileUrl)) {
+          previewBox.innerHTML = `<div class="p-4 text-xs text-slate-500">Memuat pratinjau tabel CSV...</div>`;
+          fetch(previewUrl).then(r => r.text()).then(txt => {
+            const rows = parseCSVText(txt).slice(0, 80);
+            if (!rows.length) {
+              previewBox.innerHTML = `<div class="p-6 text-sm text-slate-500">File CSV kosong.</div>`;
+              return;
+            }
+            const head = rows[0].map(c => `<th class="px-2.5 py-1.5 text-left font-bold bg-slate-100 border-b border-slate-200 whitespace-nowrap">${escapeHtml(c)}</th>`).join('');
+            const body = rows.slice(1).map(r => `<tr class="border-b border-slate-100">${r.map(c => `<td class="px-2.5 py-1.5 whitespace-nowrap">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+            previewBox.innerHTML = `<div class="w-full h-[62vh] overflow-auto"><table class="w-full text-xs text-slate-700">${'<thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>'}</table></div>`;
+          }).catch(() => {
+            previewBox.innerHTML = `<div class="p-6 text-center space-y-2"><p class="text-sm text-slate-600">Pratinjau langsung tidak tersedia, silakan unduh file CSV.</p></div>`;
+          });
+        } else {
+          previewBox.innerHTML = `
+            <div class="p-6 text-center space-y-3 max-w-sm">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+                <i data-lucide="file-spreadsheet" class="w-7 h-7"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-800">${escapeHtml(doc.fileName)}</p>
+              <p class="text-xs text-slate-500">Format file ini dapat dibuka dengan mengunduhnya terlebih dahulu lewat tombol <strong>Unduh</strong> di atas.</p>
+            </div>
+          `;
+          lucide.createIcons({ nodes: [previewBox] });
+        }
+
+        document.getElementById('doc-review-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('btn-open-pgd-upload')?.addEventListener('click', () => openUploadModalFor('pengadaan'));
+      document.getElementById('btn-open-rab-upload')?.addEventListener('click', () => openUploadModalFor('rab'));
+      document.getElementById('doc-upload-links-search')?.addEventListener('input', () => {
+        renderRecordChecklist('doc-upload-links-list', 'doc-upload-links-count', 'doc-upload-links-search', uploadSelectedRecordIds);
+      });
+      document.getElementById('dr-links-search')?.addEventListener('input', () => {
+        renderRecordChecklist('dr-links-list', 'dr-links-count', 'dr-links-search', reviewSelectedRecordIds);
+      });
+
+      document.getElementById('btn-close-doc-upload')?.addEventListener('click', () => {
+        document.getElementById('doc-upload-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-cancel-doc-upload')?.addEventListener('click', () => {
+        document.getElementById('doc-upload-modal').classList.add('hidden');
+      });
+
+      document.getElementById('doc-file-input')?.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        document.getElementById('doc-file-chosen').textContent = `${f.name} (${formatFileSize(f.size)})`;
+        const titleEl = document.getElementById('doc-title-input');
+        if (!titleEl.value.trim()) {
+          titleEl.value = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        }
+      });
+
+      document.getElementById('doc-upload-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('doc-file-input');
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showToast('Pilih file terlebih dahulu', true);
+          return;
+        }
+        const submitBtn = document.getElementById('btn-submit-doc-upload');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mengunggah...';
+
+        try {
+          const mode = document.getElementById('doc-module-input').value;
+          const isRab = mode === 'rab';
+          const docId = uid(isRab ? 'rab' : 'pgd');
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `${docId}_${safeName}`;
+          let fileUrl = '';
+          let finalStoragePath = '';
+
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+
+          if (sbClient) {
+            try {
+              const { error: upErr } = await sbClient.storage.from('sarpras-docs').upload(storagePath, file, {
+                cacheControl: '3600',
+                upsert: true,
+                contentType: file.type || 'application/octet-stream'
+              });
+              if (!upErr) {
+                const { data: pubData } = sbClient.storage.from('sarpras-docs').getPublicUrl(storagePath);
+                if (pubData && pubData.publicUrl) {
+                  fileUrl = pubData.publicUrl;
+                  finalStoragePath = storagePath;
+                }
+              }
+            } catch (eUp) {}
+          }
+
+          const nowIso = new Date().toISOString();
+          const newDoc = {
+            id: docId,
+            title: document.getElementById('doc-title-input').value.trim() || file.name,
+            category: isRab ? 'RAB Pemeliharaan' : document.getElementById('doc-category-input').value,
+            fiscalYear: document.getElementById('doc-year-input').value.trim() || '2026',
+            fileName: file.name,
+            fileType: file.type || '',
+            fileSize: file.size || 0,
+            fileUrl: fileUrl || (file.size <= 1500000 ? dataUrl : ''),
+            storagePath: finalStoragePath,
+            fileData: dataUrl,
+            reviewStatus: 'Draft',
+            reviewBudget: document.getElementById('doc-budget-input').value.trim(),
+            reviewNotes: document.getElementById('doc-notes-input').value.trim(),
+            reviewedBy: '',
+            uploadedBy: document.getElementById('doc-uploader-input').value.trim() || identity.wakaName || 'Tim Sarpras',
+            linkedRecordIds: isRab ? Array.from(uploadSelectedRecordIds) : [],
+            updatedAt: nowIso,
+            createdAt: nowIso
+          };
+
+          state.documents = state.documents || [];
+          state.documents.unshift(newDoc);
+          saveState();
+          await sbSyncDocument(newDoc);
+          if (isRab) renderRab(); else renderPengadaan();
+          document.getElementById('doc-upload-modal').classList.add('hidden');
+          showToast(isRab ? 'RAB Pemeliharaan berhasil diunggah' : 'Dokumen Pengadaan berhasil diunggah');
+        } catch (err) {
+          showToast('Gagal mengunggah dokumen: ' + (err.message || 'error'), true);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Simpan & Upload';
+        }
+      });
+
+      document.getElementById('btn-close-doc-review')?.addEventListener('click', () => {
+        document.getElementById('doc-review-modal').classList.add('hidden');
+        if (activeDocBlobUrl) {
+          URL.revokeObjectURL(activeDocBlobUrl);
+          activeDocBlobUrl = null;
+        }
+      });
+
+      document.getElementById('doc-review-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const docId = document.getElementById('dr-doc-id').value;
+        const idx = (state.documents || []).findIndex(d => d.id === docId);
+        if (idx === -1) return;
+
+        const doc = state.documents[idx];
+        doc.reviewStatus = document.getElementById('dr-review-status').value;
+        doc.reviewBudget = document.getElementById('dr-review-budget').value.trim();
+        doc.reviewedBy = document.getElementById('dr-reviewed-by').value.trim();
+        doc.reviewNotes = document.getElementById('dr-review-notes').value.trim();
+        if (isRabDoc(doc)) {
+          doc.linkedRecordIds = Array.from(reviewSelectedRecordIds);
+        }
+        doc.updatedAt = new Date().toISOString();
+
+        saveState();
+        await sbSyncDocument(doc);
+        if (isRabDoc(doc)) renderRab(); else renderPengadaan();
+        document.getElementById('dr-status-badge').textContent = doc.reviewStatus;
+        document.getElementById('dr-updated-at').textContent = 'Update: ' + new Date(doc.updatedAt).toLocaleDateString('id-ID');
+        showToast('Catatan review disimpan ke database');
+      });
+
+      document.getElementById('btn-delete-doc-modal')?.addEventListener('click', () => {
+        const docId = document.getElementById('dr-doc-id').value;
+        const doc = (state.documents || []).find(d => d.id === docId);
+        if (!doc) return;
+        openConfirm('Hapus Berkas?', `Berkas "${doc.title}" dan catatan review-nya akan dihapus permanen.`, async () => {
+          state.documents = (state.documents || []).filter(d => d.id !== docId);
+          saveState();
+          await sbDeleteDocument(doc);
+          document.getElementById('doc-review-modal').classList.add('hidden');
+          if (isRabDoc(doc)) renderRab(); else renderPengadaan();
+          showToast('Berkas dihapus');
+        });
+      });
+
+      document.getElementById('pgd-search')?.addEventListener('input', renderPengadaan);
+      document.getElementById('pgd-filter-category')?.addEventListener('change', renderPengadaan);
+      document.getElementById('pgd-filter-status')?.addEventListener('change', renderPengadaan);
+      document.getElementById('rab-search')?.addEventListener('input', renderRab);
+      document.getElementById('rab-filter-status')?.addEventListener('change', renderRab);
 
       // Init
       renderIdentity();
