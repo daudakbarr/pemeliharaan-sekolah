@@ -825,6 +825,17 @@
         </div>
       </div>
 
+      <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 rounded-2xl p-4 sm:p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100 flex items-center gap-1.5">
+            <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+            <span>Total Anggaran Pemeliharaan Sementara</span>
+          </p>
+          <p id="rab-total-budget-meta" class="text-xs text-emerald-100/90 mt-0.5">Akumulasi dari 0 berkas RAB</p>
+        </div>
+        <p id="rab-total-budget" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Rp 0</p>
+      </div>
+
       <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <div class="relative flex-1">
@@ -4874,12 +4885,41 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         });
       }
 
+      function parseIndonesianBudget(val) {
+        if (typeof val === 'number') return isFinite(val) ? val : 0;
+        let s = String(val || '').trim();
+        if (!s) return 0;
+        s = s.replace(/[^\d.,]/g, '');
+        if (!s) return 0;
+        s = s.replace(/\./g, '').replace(/,/g, '.');
+        const n = parseFloat(s);
+        return isFinite(n) ? n : 0;
+      }
+
       function renderRab() {
         const docs = (state.documents || []).filter(d => isRabDoc(d));
         document.getElementById('rab-kpi-total').textContent = docs.length;
         document.getElementById('rab-kpi-draft').textContent = docs.filter(d => !d.reviewStatus || d.reviewStatus === 'Draft').length;
         document.getElementById('rab-kpi-revisi').textContent = docs.filter(d => d.reviewStatus === 'Perlu Revisi').length;
         document.getElementById('rab-kpi-approved').textContent = docs.filter(d => d.reviewStatus === 'Disetujui' || d.reviewStatus === 'Selesai').length;
+
+        let totalBudget = 0;
+        let budgetedCount = 0;
+        docs.forEach(d => {
+          const num = parseIndonesianBudget(d.reviewBudget);
+          if (num > 0) {
+            totalBudget += num;
+            budgetedCount += 1;
+          }
+        });
+        const totalBudgetEl = document.getElementById('rab-total-budget');
+        const totalMetaEl = document.getElementById('rab-total-budget-meta');
+        if (totalBudgetEl) totalBudgetEl.textContent = formatRupiah(totalBudget);
+        if (totalMetaEl) {
+          totalMetaEl.textContent = budgetedCount
+            ? `Akumulasi dari ${budgetedCount} dari ${docs.length} berkas RAB yang memiliki estimasi anggaran`
+            : `Belum ada estimasi anggaran diisi pada ${docs.length} berkas RAB`;
+        }
 
         const q = (document.getElementById('rab-search')?.value || '').trim().toLowerCase();
         const st = document.getElementById('rab-filter-status')?.value || 'ALL';
