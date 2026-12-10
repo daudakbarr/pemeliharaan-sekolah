@@ -1346,6 +1346,18 @@
               <input id="dr-reviewed-by" type="text" placeholder="Contoh: Kepala Sekolah / Waka Sarpras" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
 
+            <!-- Khusus RAB Pemeliharaan: Daftar Read-Only Area / Ruangan yang Termasuk RAB Ini -->
+            <div id="dr-linked-areas-wrap" class="hidden space-y-2 border border-emerald-200 bg-emerald-50/50 rounded-xl p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i>
+                  <span>Area / Ruangan yang Termasuk RAB Ini</span>
+                </span>
+                <span id="dr-linked-areas-count" class="text-[11px] font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-full border border-emerald-200">0 area</span>
+              </div>
+              <div id="dr-linked-areas-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+
             <!-- Khusus RAB Pemeliharaan: Tautan Banyak Ruangan / Kerusakan -->
             <div id="dr-links-wrap" class="hidden space-y-2 border border-emerald-200 bg-emerald-50/40 rounded-xl p-3">
               <div class="flex items-center justify-between gap-2">
@@ -5155,6 +5167,53 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const rabMode = isRabDoc(doc);
         document.getElementById('dr-reviewed-by-wrap')?.classList.toggle('hidden', rabMode);
         document.getElementById('dr-links-wrap')?.classList.add('hidden');
+        const areasWrap = document.getElementById('dr-linked-areas-wrap');
+        const areasList = document.getElementById('dr-linked-areas-list');
+        const areasCount = document.getElementById('dr-linked-areas-count');
+        if (areasWrap && areasList && areasCount) {
+          areasWrap.classList.toggle('hidden', !rabMode);
+          if (rabMode) {
+            const ids = Array.isArray(doc.linkedRecordIds) ? doc.linkedRecordIds : [];
+            const matchedRecs = ids
+              .map(rid => (state.records || []).find(r => r.id === rid))
+              .filter(Boolean);
+            if (!matchedRecs.length) {
+              areasCount.textContent = '0 area';
+              areasList.innerHTML = '<p class="text-xs text-slate-500 italic py-1">Belum ada area/ruangan yang ditautkan. Tautkan dari menu Ajuan Perbaikan.</p>';
+            } else {
+              const byRoom = new Map();
+              matchedRecs.forEach(r => {
+                const room = getRoomById(r.roomId);
+                const rKey = room ? room.id : ('unknown-' + (r.roomId || ''));
+                if (!byRoom.has(rKey)) {
+                  byRoom.set(rKey, {
+                    name: room ? room.name : 'Ruangan Tidak Diketahui',
+                    type: room ? (room.type || '') : '',
+                    items: []
+                  });
+                }
+                byRoom.get(rKey).items.push(r);
+              });
+              areasCount.textContent = `${byRoom.size} area • ${matchedRecs.length} titik`;
+              areasList.innerHTML = Array.from(byRoom.values()).map(group => `
+                <div class="bg-white rounded-lg border border-emerald-200/80 px-2.5 py-2 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(group.name)}</span>
+                    ${group.type ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(group.type)}</span>` : ''}
+                  </div>
+                  <div class="space-y-0.5">
+                    ${group.items.map(it => `
+                      <p class="text-[11px] text-slate-600 flex items-center justify-between gap-2">
+                        <span class="truncate">• ${escapeHtml(it.component || 'Kerusakan')} (${escapeHtml(it.severity || 'Sedang')})</span>
+                        <span class="text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(it.status || 'Dilaporkan')}</span>
+                      </p>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+        }
 
         const srcUrl = doc.fileUrl || doc.fileData || '';
         let previewUrl = srcUrl;
