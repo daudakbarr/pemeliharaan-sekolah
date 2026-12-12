@@ -20,6 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -817,61 +818,82 @@
       </div>
     </section>
 
-    <!-- TAB PENGADAAN: UPLOAD DOKUMEN PENGADAAN / RKBMD & KOLOM REVIEW -->
+    <!-- TAB PENGADAAN: FORMAT EXCEL + IMPOR EXCEL + INPUT MANUAL (RKBMD) -->
     <section id="tab-pengadaan" class="tab-panel hidden space-y-5">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Dokumen</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Item Barang</p>
           <p id="pgd-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Draft / Baru</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Usulan / Disetujui</p>
           <p id="pgd-kpi-draft" class="text-2xl font-extrabold text-slate-700 mt-1">0</p>
         </div>
         <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Perlu Revisi</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Proses Belanja</p>
           <p id="pgd-kpi-revisi" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
         </div>
         <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Disetujui / Selesai</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Terealisasi</p>
           <p id="pgd-kpi-approved" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
         </div>
       </div>
 
+      <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 rounded-2xl p-4 sm:p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100 flex items-center gap-1.5">
+            <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+            <span>Total Estimasi Anggaran Pengadaan</span>
+          </p>
+          <p id="pgd-total-budget-meta" class="text-xs text-emerald-100/90 mt-0.5">Belum ada item pengadaan diisi</p>
+        </div>
+        <p id="pgd-total-budget" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Rp 0</p>
+      </div>
+
       <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="pgd-search" type="text" placeholder="Cari dokumen pengadaan, RKBMD, nama file, atau catatan review..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="pgd-search" type="text" placeholder="Cari kode barang, nama barang, program, atau lokasi..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="pgd-filter-category" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="ALL">Semua Jenis</option>
-              <option value="RKBMD Pengadaan">RKBMD Pengadaan</option>
-              <option value="Pengadaan Barang">Pengadaan Barang</option>
-              <option value="RKAS / BOS">RKAS / BOS</option>
-              <option value="Lainnya">Lainnya</option>
+            <select id="pgd-filter-year" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Tahun</option>
             </select>
             <select id="pgd-filter-status" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <option value="ALL">Semua Status</option>
-              <option value="Draft">Draft</option>
-              <option value="Perlu Revisi">Perlu Revisi</option>
+              <option value="Usulan">Usulan</option>
               <option value="Disetujui">Disetujui</option>
-              <option value="Selesai">Selesai</option>
+              <option value="Proses Belanja">Proses Belanja</option>
+              <option value="Terealisasi">Terealisasi</option>
+              <option value="Ditolak">Ditolak</option>
             </select>
-            <button id="btn-open-pgd-upload" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition shrink-0">
-              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-              <span>Upload Pengadaan</span>
+            <button id="btn-pgd-template" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition shrink-0">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download Format Excel</span>
+            </button>
+            <button id="btn-pgd-import" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition shrink-0">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>Impor Excel</span>
+            </button>
+            <input id="pgd-import-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button id="btn-pgd-add" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Barang</span>
             </button>
           </div>
         </div>
         <div class="flex items-center justify-between text-xs text-slate-500">
-          <span id="pgd-count-label">Menampilkan 0 dokumen</span>
-          <span class="hidden sm:inline text-emerald-700 font-medium">Klik dokumen untuk membuka pratinjau &amp; kolom review</span>
+          <span id="pgd-count-label">Menampilkan 0 item barang</span>
+          <span class="hidden sm:inline text-emerald-700 font-medium">Unduh format Excel untuk isi massal, atau klik Tambah Barang untuk input satuan</span>
         </div>
       </div>
 
-      <div id="pgd-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <div id="pgd-list" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"></div>
+      <div id="pgd-legacy-wrap" class="hidden space-y-2.5 pt-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Arsip File Pengadaan Sebelumnya</p>
+        <div id="pgd-legacy-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
     </section>
 
     <!-- TAB RAB PEMELIHARAAN: UPLOAD RAB PER JUDUL PEKERJAAN & TAUTKAN BANYAK KERUSAKAN -->
@@ -1566,6 +1588,99 @@
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
           <button id="btn-cancel-du" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
           <button id="btn-submit-du" type="submit" class="px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">Simpan Denah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Input / Edit Item Pengadaan -->
+  <div id="pgd-item-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="pgd-modal-title" class="text-base font-bold text-slate-900">Tambah Barang Pengadaan</h3>
+          <p class="text-xs text-slate-500">Input manual sesuai format RKBMD Pengadaan sekolah.</p>
+        </div>
+        <button id="btn-close-pgd-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="pgd-item-form" class="space-y-3">
+        <input id="pgd-f-id" type="hidden" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="pgd-f-year" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Anggaran</label>
+            <input id="pgd-f-year" type="text" value="2026" placeholder="2026" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="pgd-f-status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="pgd-f-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Usulan">Usulan</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Proses Belanja">Proses Belanja</option>
+              <option value="Terealisasi">Terealisasi</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+          <div>
+            <label for="pgd-f-unit" class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+            <input id="pgd-f-unit" type="text" value="Unit" placeholder="Unit / Paket / Buah" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="pgd-f-code" class="block text-xs font-semibold text-slate-700 mb-1">Kode Barang</label>
+            <input id="pgd-f-code" type="text" placeholder="1.3.2.10.02.03.003" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="pgd-f-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang <span class="text-rose-500">*</span></label>
+            <input id="pgd-f-name" type="text" required placeholder="Mis. Printer / LCD Projector / Lemari Besi" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="pgd-f-program" class="block text-xs font-semibold text-slate-700 mb-1">Program / Sumber Dana</label>
+          <input id="pgd-f-program" type="text" placeholder="Mis. Pengelolaan Dana BOS SMA" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="pgd-f-qty-prop" class="block text-[11px] font-semibold text-slate-700 mb-1">Usulan Jumlah</label>
+            <input id="pgd-f-qty-prop" type="number" min="0" value="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="pgd-f-qty-max" class="block text-[11px] font-semibold text-slate-700 mb-1">Keb. Maksimum</label>
+            <input id="pgd-f-qty-max" type="number" min="0" value="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="pgd-f-qty-opt" class="block text-[11px] font-semibold text-slate-700 mb-1">Optimalisasi</label>
+            <input id="pgd-f-qty-opt" type="number" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="pgd-f-qty-real" class="block text-[11px] font-semibold text-slate-700 mb-1">Kebutuhan Riil</label>
+            <input id="pgd-f-qty-real" type="number" min="0" value="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-emerald-50/50 font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="pgd-f-price" class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Harga Satuan (Rp)</label>
+            <input id="pgd-f-price" type="text" placeholder="Contoh: 3.500.000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-col justify-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Estimasi Total Anggaran</span>
+            <span id="pgd-f-total-preview" class="text-sm font-extrabold text-emerald-700">Rp 0</span>
+          </div>
+        </div>
+        <div>
+          <label for="pgd-f-location" class="block text-xs font-semibold text-slate-700 mb-1">Lokasi / Ruang Penempatan (Opsional)</label>
+          <input id="pgd-f-location" type="text" list="pgd-rooms-datalist" placeholder="Ketik atau pilih ruang penempatan..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <datalist id="pgd-rooms-datalist"></datalist>
+        </div>
+        <div>
+          <label for="pgd-f-notes" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan (Opsional)</label>
+          <textarea id="pgd-f-notes" rows="2" placeholder="Spesifikasi barang atau catatan tambahan..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-cancel-pgd-modal" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">Simpan Barang</button>
         </div>
       </form>
     </div>
@@ -2320,7 +2435,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         catat: ['Catat Kerusakan', 'Input temuan kerusakan sarana dan prasarana baru', 'plus-circle'],
         ruangan: ['Lokasi & Sarana', 'Master ruangan, bangunan, dan fasilitas sanitasi', 'building-2'],
         denah: ['Denah Sekolah', 'Peta lokasi Kampus A & Kampus B dengan pin kondisi ruangan', 'map'],
-        pengadaan: ['Pengadaan', 'Upload RKBMD Pengadaan, RKAS & Kolom Review', 'shopping-bag'],
+        pengadaan: ['Pengadaan', 'Template Excel, Impor Excel & Input Manual Barang (RKBMD)', 'shopping-bag'],
         rab: ['RAB Pemeliharaan', 'RAB per judul pekerjaan yang mencakup banyak kerusakan ruang', 'file-spreadsheet'],
         laporan: ['Rekap & Grafik', 'Statistik kerusakan berdasarkan komponen dan lokasi', 'bar-chart-3'],
         data: ['Data (Ekspor & Impor)', 'Unduh laporan CSV/JSON dan impor data massal', 'database'],
@@ -5265,41 +5380,465 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }).join('');
       }
 
+      function isProcurementItemDoc(d) {
+        return d && d.category === 'Pengadaan Item';
+      }
+
+      function parseProcurementMeta(doc) {
+        try {
+          const obj = JSON.parse(doc.reviewNotes || '{}');
+          return obj && typeof obj === 'object' ? obj : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function pgdStatusBadgeClass(status) {
+        if (status === 'Terealisasi') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (status === 'Disetujui') return 'bg-sky-50 text-sky-700 border-sky-200';
+        if (status === 'Proses Belanja') return 'bg-amber-50 text-amber-700 border-amber-200';
+        if (status === 'Ditolak') return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
       function renderPengadaan() {
-        const docs = (state.documents || []).filter(d => !isRabDoc(d) && !isDenahDoc(d));
-        document.getElementById('pgd-kpi-total').textContent = docs.length;
-        document.getElementById('pgd-kpi-draft').textContent = docs.filter(d => !d.reviewStatus || d.reviewStatus === 'Draft').length;
-        document.getElementById('pgd-kpi-revisi').textContent = docs.filter(d => d.reviewStatus === 'Perlu Revisi').length;
-        document.getElementById('pgd-kpi-approved').textContent = docs.filter(d => d.reviewStatus === 'Disetujui' || d.reviewStatus === 'Selesai').length;
+        const docs = (state.documents || []).filter(isProcurementItemDoc);
+        const items = docs.map(d => {
+          const m = parseProcurementMeta(d);
+          const qtyProp = Number(m.qtyProp) || 0;
+          const qtyMax = Number(m.qtyMax) || 0;
+          const qtyOpt = Number(m.qtyOpt) || 0;
+          const qtyReal = (m.qtyReal !== undefined && m.qtyReal !== '') ? Number(m.qtyReal) || 0 : Math.max(0, qtyMax - qtyOpt);
+          const unitPrice = parseIndonesianBudget(m.unitPrice || 0);
+          const calcQty = qtyReal > 0 ? qtyReal : qtyProp;
+          const totalPrice = (m.totalPrice && parseIndonesianBudget(m.totalPrice) > 0) ? parseIndonesianBudget(m.totalPrice) : (calcQty * unitPrice);
+          return {
+            id: d.id,
+            doc: d,
+            year: d.fiscalYear || '2026',
+            status: d.reviewStatus || 'Usulan',
+            code: m.code || '',
+            name: d.title || m.name || 'Barang Pengadaan',
+            program: m.program || '',
+            unit: m.unit || 'Unit',
+            qtyProp,
+            qtyMax,
+            qtyOpt,
+            qtyReal,
+            unitPrice,
+            totalPrice,
+            location: m.location || '',
+            notes: m.notes || ''
+          };
+        });
+
+        document.getElementById('pgd-kpi-total').textContent = items.length;
+        document.getElementById('pgd-kpi-draft').textContent = items.filter(i => i.status === 'Usulan' || i.status === 'Disetujui').length;
+        document.getElementById('pgd-kpi-revisi').textContent = items.filter(i => i.status === 'Proses Belanja').length;
+        document.getElementById('pgd-kpi-approved').textContent = items.filter(i => i.status === 'Terealisasi').length;
+
+        const totalBudget = items.reduce((sum, i) => sum + (i.totalPrice || 0), 0);
+        const totalUnits = items.reduce((sum, i) => sum + (i.qtyReal || i.qtyProp || 0), 0);
+        const budgetEl = document.getElementById('pgd-total-budget');
+        const metaEl = document.getElementById('pgd-total-budget-meta');
+        if (budgetEl) budgetEl.textContent = formatRupiah(totalBudget);
+        if (metaEl) {
+          metaEl.textContent = items.length
+            ? `Akumulasi dari ${items.length} jenis barang (${totalUnits.toLocaleString('id-ID')} total kebutuhan riil)`
+            : 'Belum ada item pengadaan diisi';
+        }
+
+        const yearSel = document.getElementById('pgd-filter-year');
+        if (yearSel) {
+          const prevY = yearSel.value || 'ALL';
+          const years = Array.from(new Set(items.map(i => i.year).filter(Boolean))).sort().reverse();
+          yearSel.innerHTML = '<option value="ALL">Semua Tahun</option>' + years.map(y => `<option value="${escapeHtml(y)}">TA ${escapeHtml(y)}</option>`).join('');
+          yearSel.value = years.includes(prevY) ? prevY : 'ALL';
+        }
 
         const q = (document.getElementById('pgd-search')?.value || '').trim().toLowerCase();
-        const cat = document.getElementById('pgd-filter-category')?.value || 'ALL';
+        const yr = yearSel?.value || 'ALL';
         const st = document.getElementById('pgd-filter-status')?.value || 'ALL';
 
-        const filtered = docs.filter(d => {
-          if (cat !== 'ALL' && d.category !== cat) return false;
-          if (st !== 'ALL' && (d.reviewStatus || 'Draft') !== st) return false;
+        const filtered = items.filter(i => {
+          if (yr !== 'ALL' && i.year !== yr) return false;
+          if (st !== 'ALL' && i.status !== st) return false;
           if (q) {
-            const hay = `${d.title} ${d.fileName} ${d.category} ${d.fiscalYear} ${d.reviewNotes} ${d.reviewedBy} ${d.uploadedBy}`.toLowerCase();
+            const hay = `${i.code} ${i.name} ${i.program} ${i.location} ${i.notes} ${i.year}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
         });
 
-        document.getElementById('pgd-count-label').textContent = `Menampilkan ${filtered.length} dari ${docs.length} dokumen`;
+        document.getElementById('pgd-count-label').textContent = `Menampilkan ${filtered.length} dari ${items.length} item barang`;
         const listEl = document.getElementById('pgd-list');
-        listEl.innerHTML = buildDocCardsHtml(filtered, docs.length, false);
+
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">${items.length ? 'Tidak ada barang pengadaan yang cocok dengan filter' : 'Belum ada data barang pengadaan'}</p>
+              <p class="text-xs text-slate-500">Klik <strong>Download Format Excel</strong> untuk isi massal lalu <strong>Impor Excel</strong>, atau klik <strong>Tambah Barang</strong> untuk input manual.</p>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="py-3 px-3 font-bold text-center w-10">No</th>
+                    <th class="py-3 px-3 font-bold">Kode &amp; Nama Barang</th>
+                    <th class="py-3 px-3 font-bold">Program / TA</th>
+                    <th class="py-3 px-3 font-bold text-center">Usulan / Maks / Opt / Riil</th>
+                    <th class="py-3 px-3 font-bold text-right">Estimasi Anggaran</th>
+                    <th class="py-3 px-3 font-bold text-center">Status</th>
+                    <th class="py-3 px-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtered.map((it, idx) => `
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="py-3 px-3 text-center text-slate-500 font-semibold align-top">${idx + 1}</td>
+                      <td class="py-3 px-3 align-top">
+                        ${it.code ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] font-bold mb-1">${escapeHtml(it.code)}</span>` : ''}
+                        <p class="font-bold text-slate-900 leading-snug">${escapeHtml(it.name)}</p>
+                        ${it.location ? `<p class="text-[11px] text-emerald-700 mt-0.5">Lokasi: ${escapeHtml(it.location)}</p>` : ''}
+                        ${it.notes ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(it.notes)}</p>` : ''}
+                      </td>
+                      <td class="py-3 px-3 align-top text-xs text-slate-600">
+                        <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold mb-1">TA ${escapeHtml(it.year)}</span>
+                        <p class="line-clamp-2">${escapeHtml(it.program || '-')}</p>
+                      </td>
+                      <td class="py-3 px-3 align-top text-center whitespace-nowrap text-xs">
+                        <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                          <span title="Usulan">${it.qtyProp}</span>
+                          <span class="text-slate-300">/</span>
+                          <span title="Maksimum">${it.qtyMax}</span>
+                          <span class="text-slate-300">/</span>
+                          <span title="Optimalisasi">${it.qtyOpt}</span>
+                          <span class="text-slate-300">/</span>
+                          <strong class="text-emerald-700" title="Kebutuhan Riil">${it.qtyReal} ${escapeHtml(it.unit)}</strong>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 align-top text-right whitespace-nowrap">
+                        <p class="font-extrabold text-slate-900">${it.totalPrice > 0 ? formatRupiah(it.totalPrice) : '-'}</p>
+                        ${it.unitPrice > 0 ? `<p class="text-[11px] text-slate-400">@ ${formatRupiah(it.unitPrice)}</p>` : ''}
+                      </td>
+                      <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${pgdStatusBadgeClass(it.status)}">${escapeHtml(it.status)}</span>
+                      </td>
+                      <td class="py-3 px-3 align-top text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                          <button type="button" data-pgd-edit="${escapeHtml(it.id)}" class="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg border border-slate-200">Edit</button>
+                          <button type="button" data-pgd-del="${escapeHtml(it.id)}" class="px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200">Hapus</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
         lucide.createIcons({ nodes: [listEl] });
-        listEl.querySelectorAll('[data-edit-doc-id]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openDocEditModal(btn.getAttribute('data-edit-doc-id'));
+
+        listEl.querySelectorAll('[data-pgd-edit]').forEach(btn => {
+          btn.addEventListener('click', () => openPgdItemModal(btn.getAttribute('data-pgd-edit')));
+        });
+        listEl.querySelectorAll('[data-pgd-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-pgd-del');
+            const doc = (state.documents || []).find(d => d.id === id);
+            if (!doc) return;
+            openConfirm('Hapus Item Pengadaan?', `Barang "${doc.title}" akan dihapus dari daftar pengadaan.`, async () => {
+              state.documents = (state.documents || []).filter(d => d.id !== id);
+              saveState();
+              renderPengadaan();
+              await sbDeleteDocument(doc);
+              showToast('Item pengadaan dihapus');
+            });
           });
         });
-        listEl.querySelectorAll('.doc-card').forEach(card => {
-          card.addEventListener('click', () => openDocReviewModal(card.getAttribute('data-doc-id')));
-        });
+
+        // Show legacy uploaded Pengadaan files only if any exist
+        const legacyDocs = (state.documents || []).filter(d => !isRabDoc(d) && !isDenahDoc(d) && !isProcurementItemDoc(d));
+        const legacyWrap = document.getElementById('pgd-legacy-wrap');
+        const legacyList = document.getElementById('pgd-legacy-list');
+        if (legacyWrap && legacyList) {
+          legacyWrap.classList.toggle('hidden', legacyDocs.length === 0);
+          if (legacyDocs.length) {
+            legacyList.innerHTML = buildDocCardsHtml(legacyDocs, legacyDocs.length, false);
+            lucide.createIcons({ nodes: [legacyList] });
+            legacyList.querySelectorAll('[data-edit-doc-id]').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openDocEditModal(btn.getAttribute('data-edit-doc-id'));
+              });
+            });
+            legacyList.querySelectorAll('.doc-card').forEach(card => {
+              card.addEventListener('click', () => openDocReviewModal(card.getAttribute('data-doc-id')));
+            });
+          }
+        }
       }
+
+      function updatePgdModalTotals() {
+        const qtyProp = parseFloat(document.getElementById('pgd-f-qty-prop')?.value) || 0;
+        const qtyReal = parseFloat(document.getElementById('pgd-f-qty-real')?.value) || 0;
+        const unitPrice = parseIndonesianBudget(document.getElementById('pgd-f-price')?.value || 0);
+        const calcQty = qtyReal > 0 ? qtyReal : qtyProp;
+        const total = calcQty * unitPrice;
+        const prevEl = document.getElementById('pgd-f-total-preview');
+        if (prevEl) prevEl.textContent = formatRupiah(total);
+      }
+
+      function openPgdItemModal(itemId) {
+        const dl = document.getElementById('pgd-rooms-datalist');
+        if (dl) {
+          dl.innerHTML = (state.rooms || []).map(r => `<option value="${escapeHtml(r.name)}"></option>`).join('');
+        }
+        const doc = itemId ? (state.documents || []).find(d => d.id === itemId && isProcurementItemDoc(d)) : null;
+        const m = doc ? parseProcurementMeta(doc) : {};
+        document.getElementById('pgd-modal-title').textContent = doc ? 'Edit Barang Pengadaan' : 'Tambah Barang Pengadaan';
+        document.getElementById('pgd-f-id').value = doc ? doc.id : '';
+        document.getElementById('pgd-f-year').value = doc ? (doc.fiscalYear || '2026') : '2026';
+        document.getElementById('pgd-f-status').value = doc ? (doc.reviewStatus || 'Usulan') : 'Usulan';
+        document.getElementById('pgd-f-unit').value = m.unit || 'Unit';
+        document.getElementById('pgd-f-code').value = m.code || '';
+        document.getElementById('pgd-f-name').value = doc ? (doc.title || m.name || '') : '';
+        document.getElementById('pgd-f-program').value = m.program || '';
+        document.getElementById('pgd-f-qty-prop').value = m.qtyProp !== undefined ? m.qtyProp : 1;
+        document.getElementById('pgd-f-qty-max').value = m.qtyMax !== undefined ? m.qtyMax : 1;
+        document.getElementById('pgd-f-qty-opt').value = m.qtyOpt !== undefined ? m.qtyOpt : 0;
+        document.getElementById('pgd-f-qty-real').value = m.qtyReal !== undefined ? m.qtyReal : 1;
+        document.getElementById('pgd-f-price').value = m.unitPrice ? Number(m.unitPrice).toLocaleString('id-ID') : '';
+        document.getElementById('pgd-f-location').value = m.location || '';
+        document.getElementById('pgd-f-notes').value = m.notes || '';
+        updatePgdModalTotals();
+        document.getElementById('pgd-item-modal').classList.remove('hidden');
+      }
+
+      function syncAutoQtyReal() {
+        const mx = parseFloat(document.getElementById('pgd-f-qty-max')?.value) || 0;
+        const op = parseFloat(document.getElementById('pgd-f-qty-opt')?.value) || 0;
+        const realEl = document.getElementById('pgd-f-qty-real');
+        if (realEl) realEl.value = Math.max(0, mx - op);
+        updatePgdModalTotals();
+      }
+
+      document.getElementById('pgd-f-qty-max')?.addEventListener('input', syncAutoQtyReal);
+      document.getElementById('pgd-f-qty-opt')?.addEventListener('input', syncAutoQtyReal);
+      document.getElementById('pgd-f-qty-prop')?.addEventListener('input', updatePgdModalTotals);
+      document.getElementById('pgd-f-qty-real')?.addEventListener('input', updatePgdModalTotals);
+      document.getElementById('pgd-f-price')?.addEventListener('input', updatePgdModalTotals);
+
+      document.getElementById('btn-pgd-add')?.addEventListener('click', () => openPgdItemModal(null));
+      document.getElementById('btn-close-pgd-modal')?.addEventListener('click', () => document.getElementById('pgd-item-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-pgd-modal')?.addEventListener('click', () => document.getElementById('pgd-item-modal').classList.add('hidden'));
+
+      document.getElementById('pgd-item-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('pgd-f-id').value;
+        const year = document.getElementById('pgd-f-year').value.trim() || '2026';
+        const status = document.getElementById('pgd-f-status').value;
+        const unit = document.getElementById('pgd-f-unit').value.trim() || 'Unit';
+        const code = document.getElementById('pgd-f-code').value.trim();
+        const name = document.getElementById('pgd-f-name').value.trim();
+        const program = document.getElementById('pgd-f-program').value.trim();
+        const qtyProp = parseFloat(document.getElementById('pgd-f-qty-prop').value) || 0;
+        const qtyMax = parseFloat(document.getElementById('pgd-f-qty-max').value) || 0;
+        const qtyOpt = parseFloat(document.getElementById('pgd-f-qty-opt').value) || 0;
+        const qtyReal = parseFloat(document.getElementById('pgd-f-qty-real').value) || 0;
+        const unitPrice = parseIndonesianBudget(document.getElementById('pgd-f-price').value);
+        const totalPrice = (qtyReal > 0 ? qtyReal : qtyProp) * unitPrice;
+        const location = document.getElementById('pgd-f-location').value.trim();
+        const notes = document.getElementById('pgd-f-notes').value.trim();
+        if (!name) return;
+
+        const metaObj = { code, name, program, unit, qtyProp, qtyMax, qtyOpt, qtyReal, unitPrice, totalPrice, location, notes };
+        state.documents = state.documents || [];
+        let targetDoc = null;
+        if (id) {
+          const idx = state.documents.findIndex(d => d.id === id);
+          if (idx !== -1) {
+            targetDoc = state.documents[idx];
+            targetDoc.title = name;
+            targetDoc.fiscalYear = year;
+            targetDoc.reviewStatus = status;
+            targetDoc.reviewBudget = totalPrice > 0 ? String(totalPrice) : '';
+            targetDoc.reviewNotes = JSON.stringify(metaObj);
+            targetDoc.updatedAt = new Date().toISOString();
+          }
+        } else {
+          targetDoc = {
+            id: uid('pgd'),
+            title: name,
+            category: 'Pengadaan Item',
+            fiscalYear: year,
+            fileName: (code || 'ITEM') + '.json',
+            fileType: 'application/json',
+            fileSize: 0,
+            fileUrl: '',
+            storagePath: '',
+            fileData: '',
+            reviewStatus: status,
+            reviewBudget: totalPrice > 0 ? String(totalPrice) : '',
+            reviewNotes: JSON.stringify(metaObj),
+            reviewedBy: '',
+            uploadedBy: identity.wakaName || '',
+            linkedRecordIds: [],
+            updatedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          };
+          state.documents.unshift(targetDoc);
+        }
+        saveState();
+        renderPengadaan();
+        document.getElementById('pgd-item-modal').classList.add('hidden');
+        if (targetDoc) await sbSyncDocument(targetDoc);
+        showToast(id ? 'Item pengadaan diperbarui' : 'Item pengadaan ditambahkan');
+      });
+
+      document.getElementById('btn-pgd-template')?.addEventListener('click', () => {
+        const headers = [
+          'Tahun Anggaran', 'Program / Sumber Dana', 'Kode Barang', 'Nama Barang',
+          'Satuan', 'Usulan Jumlah', 'Kebutuhan Maksimum', 'Optimalisasi',
+          'Kebutuhan Riil', 'Harga Satuan (Rp)', 'Status', 'Lokasi Penempatan', 'Keterangan'
+        ];
+        const sample = [
+          '2026', 'Pengelolaan Dana BOS SMA', '1.3.2.10.02.03.003', 'Printer (Peralatan Personal Komputer)',
+          'Unit', 10, 26, 16, 10, 3500000, 'Usulan', 'GD-A-02 - Ruang TU', 'Contoh baris (boleh dihapus/diedit)'
+        ];
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
+          ws['!cols'] = [
+            { wch: 15 }, { wch: 28 }, { wch: 22 }, { wch: 36 },
+            { wch: 10 }, { wch: 14 }, { wch: 18 }, { wch: 13 },
+            { wch: 15 }, { wch: 18 }, { wch: 15 }, { wch: 24 }, { wch: 30 }
+          ];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Format_Pengadaan');
+          XLSX.writeFile(wb, 'Format_Pengadaan_OPTISARPRAS.xlsx');
+          showToast('Format Excel pengadaan berhasil diunduh');
+        } else {
+          const csv = [headers.join(','), sample.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')].join('\\n');
+          const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Format_Pengadaan_OPTISARPRAS.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Format CSV pengadaan berhasil diunduh');
+        }
+      });
+
+      document.getElementById('btn-pgd-import')?.addEventListener('click', () => {
+        document.getElementById('pgd-import-input')?.click();
+      });
+
+      document.getElementById('pgd-import-input')?.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          let rows = [];
+          const ext = (file.name || '').split('.').pop().toLowerCase();
+          if (typeof XLSX !== 'undefined' && (ext === 'xlsx' || ext === 'xls' || ext === 'csv')) {
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          } else {
+            const txt = await file.text();
+            const parsed = parseCSVText(txt);
+            if (parsed.length >= 2) {
+              const hdrs = parsed[0];
+              rows = parsed.slice(1).map(r => {
+                const o = {};
+                hdrs.forEach((h, i) => { o[h] = r[i] ?? ''; });
+                return o;
+              });
+            }
+          }
+          if (!rows.length) {
+            showToast('File Excel kosong atau tidak ada baris data', true);
+            return;
+          }
+          const getCol = (row, keys) => {
+            for (const rk of Object.keys(row)) {
+              const norm = rk.trim().toLowerCase();
+              if (keys.some(k => norm.includes(k))) return row[rk];
+            }
+            return '';
+          };
+          const addedDocs = [];
+          state.documents = state.documents || [];
+          rows.forEach(row => {
+            const name = String(getCol(row, ['nama barang', 'nama', 'uraian'])).trim();
+            if (!name) return;
+            const year = String(getCol(row, ['tahun']) || '2026').trim() || '2026';
+            const program = String(getCol(row, ['program', 'sumber dana', 'kegiatan'])).trim();
+            const code = String(getCol(row, ['kode barang', 'kode'])).trim();
+            const unit = String(getCol(row, ['satuan']) || 'Unit').trim() || 'Unit';
+            const qtyProp = parseFloat(getCol(row, ['usulan'])) || 0;
+            const qtyMax = parseFloat(getCol(row, ['maksimum', 'maks'])) || 0;
+            const qtyOpt = parseFloat(getCol(row, ['optimalisasi', 'opt'])) || 0;
+            const rawReal = getCol(row, ['kebutuhan riil', 'riil']);
+            const qtyReal = (rawReal !== '' && rawReal !== null && rawReal !== undefined) ? (parseFloat(rawReal) || 0) : Math.max(0, qtyMax - qtyOpt);
+            const unitPrice = parseIndonesianBudget(getCol(row, ['harga satuan', 'harga']));
+            const totalPrice = (qtyReal > 0 ? qtyReal : qtyProp) * unitPrice;
+            const rawStatus = String(getCol(row, ['status']) || 'Usulan').trim();
+            const validStatuses = ['Usulan', 'Disetujui', 'Proses Belanja', 'Terealisasi', 'Ditolak'];
+            const status = validStatuses.includes(rawStatus) ? rawStatus : 'Usulan';
+            const location = String(getCol(row, ['lokasi', 'ruang'])).trim();
+            const notes = String(getCol(row, ['keterangan', 'catatan'])).trim();
+
+            const metaObj = { code, name, program, unit, qtyProp, qtyMax, qtyOpt, qtyReal, unitPrice, totalPrice, location, notes };
+            const newDoc = {
+              id: uid('pgd'),
+              title: name,
+              category: 'Pengadaan Item',
+              fiscalYear: year,
+              fileName: (code || 'ITEM') + '.json',
+              fileType: 'application/json',
+              fileSize: 0,
+              fileUrl: '',
+              storagePath: '',
+              fileData: '',
+              reviewStatus: status,
+              reviewBudget: totalPrice > 0 ? String(totalPrice) : '',
+              reviewNotes: JSON.stringify(metaObj),
+              reviewedBy: '',
+              uploadedBy: identity.wakaName || '',
+              linkedRecordIds: [],
+              updatedAt: new Date().toISOString(),
+              createdAt: new Date().toISOString()
+            };
+            state.documents.unshift(newDoc);
+            addedDocs.push(newDoc);
+          });
+          if (!addedDocs.length) {
+            showToast('Tidak ada baris barang yang valid di file Excel', true);
+            return;
+          }
+          saveState();
+          renderPengadaan();
+          if (sbClient) {
+            await Promise.all(addedDocs.map(d => sbSyncDocument(d)));
+          }
+          showToast(`${addedDocs.length} item pengadaan berhasil diimpor`);
+        } catch (err) {
+          showToast('Gagal membaca file Excel: ' + (err.message || 'format tidak sesuai'), true);
+        }
+      });
+
+      document.getElementById('pgd-filter-year')?.addEventListener('change', renderPengadaan);
 
       function parseIndonesianBudget(val) {
         if (typeof val === 'number') return isFinite(val) ? val : 0;
@@ -5726,7 +6265,6 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         document.getElementById('doc-review-modal').classList.remove('hidden');
       }
 
-      document.getElementById('btn-open-pgd-upload')?.addEventListener('click', () => openUploadModalFor('pengadaan'));
       document.getElementById('btn-open-rab-upload')?.addEventListener('click', () => openUploadModalFor('rab'));
       document.getElementById('doc-upload-links-search')?.addEventListener('input', () => {
         renderRecordChecklist('doc-upload-links-list', 'doc-upload-links-count', 'doc-upload-links-search', uploadSelectedRecordIds);
@@ -5887,7 +6425,6 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       });
 
       document.getElementById('pgd-search')?.addEventListener('input', renderPengadaan);
-      document.getElementById('pgd-filter-category')?.addEventListener('change', renderPengadaan);
       document.getElementById('pgd-filter-status')?.addEventListener('change', renderPengadaan);
       document.getElementById('rab-search')?.addEventListener('input', renderRab);
       document.getElementById('rab-filter-status')?.addEventListener('change', renderRab);
