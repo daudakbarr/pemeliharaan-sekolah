@@ -754,7 +754,7 @@
         </div>
       </div>
 
-      <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="rooms-grid" class="space-y-2.5"></div>
     </section>
 
     <!-- TAB DENAH SEKOLAH: KAMPUS A & KAMPUS B + PIN INTERAKTIF -->
@@ -2856,14 +2856,23 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const grid = document.getElementById('rooms-grid');
         const searchEl = document.getElementById('room-search-input');
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-        const sortedRooms = getSortedRooms();
-        const filteredRooms = sortedRooms.filter(r => {
+        const filteredRooms = (state.rooms || []).filter(r => {
           const matchType = selectedRoomType === 'all' || r.type === selectedRoomType;
           const matchQuery = !q ||
             (r.name || '').toLowerCase().includes(q) ||
             (r.type || '').toLowerCase().includes(q) ||
             (r.notes || '').toLowerCase().includes(q);
           return matchType && matchQuery;
+        }).sort((a, b) => {
+          const pa = splitRoomCodeName(a.name);
+          const pb = splitRoomCodeName(b.name);
+          if (pa.code && !pb.code) return -1;
+          if (!pa.code && pb.code) return 1;
+          if (pa.code && pb.code) {
+            const cCmp = pa.code.localeCompare(pb.code, 'id', { numeric: true, sensitivity: 'base' });
+            if (cCmp !== 0) return cCmp;
+          }
+          return (pa.name || '').localeCompare(pb.name || '', 'id', { numeric: true, sensitivity: 'base' });
         });
 
         if (filteredRooms.length === 0) {
@@ -2873,26 +2882,30 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           } else if (selectedRoomType !== 'all') {
             emptyMsg = `Belum ada data untuk kategori "${escapeHtml(selectedRoomType)}".`;
           }
-          grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full text-center py-8 bg-white rounded-xl border border-slate-200">${emptyMsg}</p>`;
+          grid.innerHTML = `<p class="text-sm text-slate-500 text-center py-8 bg-white rounded-xl border border-slate-200">${emptyMsg}</p>`;
           return;
         }
         grid.innerHTML = filteredRooms.map(room => {
           const activeCount = state.records.filter(r => r.roomId === room.id && r.status !== 'Selesai').length;
+          const parts = splitRoomCodeName(room.name);
           return `
-            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-sm font-bold text-slate-900">${escapeHtml(room.name)}</h3>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-block text-xs font-extrabold tracking-wide px-2.5 py-0.5 rounded-md ${parts.code ? 'bg-emerald-100 text-emerald-900 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+                    ${parts.code ? escapeHtml(parts.code) : 'TANPA KODE'}
+                  </span>
                   <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${activeCount > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
                     ${activeCount > 0 ? activeCount + ' perlu perbaikan' : 'Kondisi baik'}
                   </span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">${escapeHtml(room.type)}${room.area ? ' • ' + (room.length && room.width ? room.length + '×' + room.width + ' m (' : 'Luas: ') + '<strong class="text-slate-700">' + room.area + ' m²</strong>' + (room.length && room.width ? ')' : '') : ''}</p>
-                ${room.notes ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg">${escapeHtml(room.notes)}</p>` : ''}
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1.5">${escapeHtml(parts.name || room.name)}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(room.type)}${room.area ? ' • ' + (room.length && room.width ? room.length + '×' + room.width + ' m (' : 'Luas: ') + '<strong class="text-slate-700">' + room.area + ' m²</strong>' + (room.length && room.width ? ')' : '') : ''}</p>
+                ${room.notes ? `<p class="text-xs text-slate-600 mt-1.5">${escapeHtml(room.notes)}</p>` : ''}
               </div>
-              <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
-                <button type="button" data-action="edit-room" data-id="${escapeHtml(room.id)}" class="px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">Edit</button>
-                <button type="button" data-action="delete-room" data-id="${escapeHtml(room.id)}" class="px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200">Hapus</button>
+              <div class="flex items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <button type="button" data-action="edit-room" data-id="${escapeHtml(room.id)}" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg border border-slate-200">Edit</button>
+                <button type="button" data-action="delete-room" data-id="${escapeHtml(room.id)}" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200">Hapus</button>
               </div>
             </div>
           `;
@@ -3855,6 +3868,10 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       // Rooms Modal & CRUD
       function splitRoomCodeName(fullName) {
         const s = String(fullName || '').trim();
+        const dashIdx = s.indexOf(' - ');
+        if (dashIdx !== -1) {
+          return { code: s.slice(0, dashIdx).trim(), name: s.slice(dashIdx + 3).trim() };
+        }
         const sepIdx = s.indexOf(' • ');
         if (sepIdx !== -1) {
           return { code: s.slice(0, sepIdx).trim(), name: s.slice(sepIdx + 3).trim() };
@@ -3893,7 +3910,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const code = (document.getElementById('room-code')?.value || '').trim().toUpperCase();
         const rawName = document.getElementById('room-name').value.trim();
         if (!rawName) return;
-        const name = code ? `${code} • ${rawName}` : rawName;
+        const name = code ? `${code} - ${rawName}` : rawName;
         const type = document.getElementById('room-type').value;
         const length = parseFloat(document.getElementById('room-length').value) || 0;
         const width = parseFloat(document.getElementById('room-width').value) || 0;
@@ -4010,7 +4027,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             const area = (item.length > 0 && item.width > 0) ? Number((item.length * item.width).toFixed(2)) : 0;
             const rm = {
               id: 'r_' + item.code.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-              name: `${item.code} • ${item.name}`,
+              name: `${item.code} - ${item.name}`,
               type: item.type,
               length: item.length || 0,
               width: item.width || 0,
