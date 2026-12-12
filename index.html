@@ -786,13 +786,8 @@
           <button id="btn-denah-cancel-pin" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-bold text-amber-800 hover:bg-amber-100 shrink-0">Selesai</button>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-slate-100">
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-600 ring-2 ring-rose-200"></span> Rusak Berat Aktif</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 ring-2 ring-amber-200"></span> Ringan / Sedang / Proses</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 ring-2 ring-emerald-200"></span> Aman / Selesai</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-500 ring-2 ring-slate-200"></span> Tanpa Data Ruang</span>
-          </div>
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+          <span class="text-xs text-slate-500">Klik pin pada denah untuk melihat detail ruangan &amp; catatan kerusakannya.</span>
           <div class="flex items-center gap-2">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
@@ -814,7 +809,7 @@
           <span>Klik pin pada denah untuk melihat kondisi &amp; riwayat kerusakan</span>
         </div>
         <div id="denah-viewport" class="w-full overflow-auto rounded-xl border border-slate-200 bg-slate-100 max-h-[74vh]">
-          <div id="denah-stage" class="relative inline-block min-w-full origin-top-left transition-all">
+          <div id="denah-stage" class="relative block mx-auto transition-all" style="width:100%;">
             <img id="denah-img" src="" alt="Denah Sekolah" class="block w-full h-auto select-none" draggable="false" />
             <div id="denah-pins-layer" class="absolute inset-0"></div>
           </div>
@@ -6025,7 +6020,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             const label = pin.label || (room ? room.name : 'Pin');
             return `
               <button type="button" data-pin-id="${escapeHtml(pin.id)}" style="left:${pin.x}%; top:${pin.y}%; transform:translate(-50%, -50%);" class="absolute group flex flex-col items-center focus:outline-none z-10 hover:z-20" title="${escapeHtml(label)} (${escapeHtml(cond.label)})">
-                <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full ${cond.dotCls} ring-4 border-2 border-white shadow-md transition-transform group-hover:scale-125"></span>
+                <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-600 ring-emerald-200 ring-4 border-2 border-white shadow-md transition-transform group-hover:scale-125"></span>
                 <span class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-900/85 text-white text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow max-w-[110px] truncate">${escapeHtml(label)}</span>
               </button>
             `;
@@ -6123,10 +6118,14 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       document.getElementById('btn-denah-cancel-pin')?.addEventListener('click', () => setDenahAddPinMode(false));
       document.getElementById('denah-pin-search')?.addEventListener('input', renderDenah);
       document.getElementById('btn-denah-zoom-out')?.addEventListener('click', () => {
-        if (denahZoom > 100) { denahZoom = Math.max(100, denahZoom - 25); renderDenah(); }
+        if (denahZoom > 40) { denahZoom = Math.max(40, denahZoom - 20); renderDenah(); }
       });
       document.getElementById('btn-denah-zoom-in')?.addEventListener('click', () => {
-        if (denahZoom < 250) { denahZoom = Math.min(250, denahZoom + 25); renderDenah(); }
+        if (denahZoom < 240) { denahZoom = Math.min(240, denahZoom + 20); renderDenah(); }
+      });
+      document.getElementById('denah-zoom-label')?.addEventListener('click', () => {
+        denahZoom = 100;
+        renderDenah();
       });
 
       document.getElementById('denah-stage')?.addEventListener('click', (e) => {
