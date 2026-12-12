@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1633,8 +1633,10 @@ CREATE TABLE IF NOT EXISTS sarpras_identity (
   waka_name TEXT DEFAULT '',
   waka_nip TEXT DEFAULT '',
   logo TEXT DEFAULT '',
+  app_password TEXT DEFAULT '',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE sarpras_identity ADD COLUMN IF NOT EXISTS app_password TEXT DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS sarpras_documents (
   id TEXT PRIMARY KEY,
@@ -2960,6 +2962,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           exportedAt: new Date().toISOString(),
           rooms: state.rooms,
           records: state.records,
+          documents: state.documents || [],
           identity
         };
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' });
@@ -3133,7 +3136,8 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           openConfirm('Pulihkan Backup JSON?', 'Data lokal saat ini akan diganti dengan data dari file backup.', async () => {
             state = {
               rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [],
-              records: Array.isArray(parsed.records) ? parsed.records : []
+              records: Array.isArray(parsed.records) ? parsed.records : [],
+              documents: Array.isArray(parsed.documents) ? parsed.documents : (state.documents || [])
             };
             saveState();
             if (parsed.identity && typeof parsed.identity === 'object') {
@@ -3145,9 +3149,12 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             renderSummary();
             renderRooms();
             renderDataTab();
+            if (typeof renderPengadaan === 'function') renderPengadaan();
+            if (typeof renderRab === 'function') renderRab();
             if (sbClient) {
               for (const rm of state.rooms) await sbSyncRoom(rm);
               for (const rc of state.records) await sbSyncRecord(rc);
+              for (const dc of state.documents) await sbSyncDocument(dc);
               await sbSyncIdentity();
             }
             showToast('Backup JSON berhasil dipulihkan');
@@ -3159,7 +3166,11 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
 
       // Event Listeners
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-tab');
+          if (t === 'catat' && typeof resetDamageForm === 'function') resetDamageForm();
+          switchTab(t);
+        });
       });
 
       (function initSidebarMobileAndHeroActions() {
@@ -3563,12 +3574,13 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const volume = '';
         const status = document.getElementById('input-status').value;
         const notes = document.getElementById('input-notes').value.trim();
-        const repairStartDate = (status === 'Selesai') ? document.getElementById('input-repair-start').value : '';
-        const repairEndDate = (status === 'Selesai') ? document.getElementById('input-repair-end').value : '';
-        const fundingSource = (status === 'Selesai') ? document.getElementById('input-funding-source').value : '';
-        const repairCost = (status === 'Selesai') ? (parseFloat(document.getElementById('input-repair-cost').value) || 0) : 0;
-        const technician = (status === 'Selesai') ? document.getElementById('input-technician').value.trim() : '';
-        const afterPhotos = (status === 'Selesai') ? serializePhotos(currentAfterPhotos) : '';
+        const existingRec = editId ? state.records.find(r => r.id === editId) : null;
+        const repairStartDate = (status === 'Selesai') ? document.getElementById('input-repair-start').value : (existingRec ? (existingRec.repairStartDate || '') : '');
+        const repairEndDate = (status === 'Selesai') ? document.getElementById('input-repair-end').value : (existingRec ? (existingRec.repairEndDate || '') : '');
+        const fundingSource = (status === 'Selesai') ? document.getElementById('input-funding-source').value : (existingRec ? (existingRec.fundingSource || '') : '');
+        const repairCost = (status === 'Selesai') ? (parseFloat(document.getElementById('input-repair-cost').value) || 0) : (existingRec ? (Number(existingRec.repairCost) || 0) : 0);
+        const technician = (status === 'Selesai') ? document.getElementById('input-technician').value.trim() : (existingRec ? (existingRec.technician || '') : '');
+        const afterPhotos = (status === 'Selesai') ? serializePhotos(currentAfterPhotos) : (existingRec ? (existingRec.afterPhotos || '') : '');
 
         if (!roomId) {
           showToast('Pilih lokasi / sarana dari daftar terlebih dahulu', true);
@@ -4289,32 +4301,49 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           if (resRooms.error) throw resRooms.error;
           if (resRecords.error) throw resRecords.error;
 
-          state.rooms = (resRooms.data || []).map(r => ({
-            id: r.id,
-            name: r.name,
-            type: r.type,
-            length: Number(r.length) || 0,
-            width: Number(r.width) || 0,
-            area: Number(r.area) || 0,
-            notes: r.notes || ''
-          }));
-          state.records = (resRecords.data || []).map(d => ({
-            id: d.id,
-            roomId: d.room_id,
-            component: d.component,
-            severity: d.severity,
-            volume: d.volume || '',
-            status: d.status,
-            notes: d.notes || '',
-            date: d.date,
-            photo: d.photo || '',
-            repairStartDate: d.repair_start_date || '',
-            repairEndDate: d.repair_end_date || '',
-            fundingSource: d.funding_source || '',
-            repairCost: Number(d.repair_cost) || 0,
-            technician: d.technician || '',
-            afterPhotos: d.after_photos || ''
-          }));
+          const remoteRoomIds = new Set();
+          const mergedRooms = (resRooms.data || []).map(r => {
+            remoteRoomIds.add(r.id);
+            return {
+              id: r.id,
+              name: r.name,
+              type: r.type,
+              length: Number(r.length) || 0,
+              width: Number(r.width) || 0,
+              area: Number(r.area) || 0,
+              notes: r.notes || ''
+            };
+          });
+          (state.rooms || []).forEach(lr => {
+            if (lr && lr.id && !remoteRoomIds.has(lr.id)) mergedRooms.push(lr);
+          });
+          state.rooms = mergedRooms;
+
+          const remoteRecIds = new Set();
+          const mergedRecords = (resRecords.data || []).map(d => {
+            remoteRecIds.add(d.id);
+            return {
+              id: d.id,
+              roomId: d.room_id,
+              component: d.component,
+              severity: d.severity,
+              volume: d.volume || '',
+              status: d.status,
+              notes: d.notes || '',
+              date: d.date,
+              photo: d.photo || '',
+              repairStartDate: d.repair_start_date || '',
+              repairEndDate: d.repair_end_date || '',
+              fundingSource: d.funding_source || '',
+              repairCost: Number(d.repair_cost) || 0,
+              technician: d.technician || '',
+              afterPhotos: d.after_photos || ''
+            };
+          });
+          (state.records || []).forEach(lrec => {
+            if (lrec && lrec.id && !remoteRecIds.has(lrec.id)) mergedRecords.push(lrec);
+          });
+          state.records = mergedRecords;
           saveState();
           populateRoomDropdown();
           renderSummary();
@@ -4434,10 +4463,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         };
         try {
           const { error } = await sbClient.from('sarpras_records').upsert(payload, { onConflict: 'id' });
-          if (error) {
-            const { error: updateErr } = await sbClient.from('sarpras_records').update(payload).eq('id', rec.id);
-            if (updateErr) throw error;
-          }
+          if (error) throw error;
           return true;
         } catch (err) {
           showToast('Gagal sinkron ke Supabase: ' + (err && err.message ? err.message : 'Periksa koneksi/tabel'), true);
@@ -4458,7 +4484,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       async function sbSyncIdentity() {
         if (!sbClient) return;
         try {
-          const { error } = await sbClient.from('sarpras_identity').upsert({
+          const idPayload = {
             id: 'main',
             school_name: identity.schoolName || 'SMAN 6 Pandeglang',
             kepsek_name: identity.kepsekName || '',
@@ -4467,7 +4493,13 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             waka_nip: identity.wakaNip || '',
             logo: identity.logo || '',
             app_password: identity.appPassword || ''
-          });
+          };
+          let { error } = await sbClient.from('sarpras_identity').upsert(idPayload, { onConflict: 'id' });
+          if (error && String(error.message || '').includes('app_password')) {
+            const { app_password, ...fallbackPayload } = idPayload;
+            const retry = await sbClient.from('sarpras_identity').upsert(fallbackPayload, { onConflict: 'id' });
+            error = retry.error;
+          }
           if (error) throw error;
         } catch (err) {
           showToast('Identitas tersimpan lokal (jalankan SQL tabel identitas di Supabase agar sinkron)', true);
@@ -4521,6 +4553,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const key = document.getElementById('sb-key').value.trim();
         if (connectSupabase(url, key, false)) {
           try {
+            localStorage.removeItem('sarpras_sb_disabled');
             localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
           } catch (err) {}
           document.getElementById('supabase-modal').classList.add('hidden');
@@ -4532,6 +4565,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         sbClient = null;
         sbChannel = null;
         try {
+          localStorage.setItem('sarpras_sb_disabled', '1');
           localStorage.removeItem(SB_CONFIG_KEY);
         } catch (e) {}
         updateSbStatusUI(false);
@@ -4553,11 +4587,27 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           if (state.records.length) {
             const { error: e2 } = await sbClient.from('sarpras_records').upsert(
               state.records.map(d => ({
-                id: d.id, room_id: d.roomId, component: d.component, severity: d.severity, volume: d.volume || '', status: d.status, notes: d.notes || '', date: d.date, photo: d.photo || ''
-              }))
+                id: d.id,
+                room_id: d.roomId || null,
+                component: d.component || '',
+                severity: d.severity || 'Sedang',
+                volume: d.volume || '',
+                status: d.status || 'Dilaporkan',
+                notes: d.notes || '',
+                date: d.date || new Date().toISOString().slice(0, 10),
+                photo: d.photo || '',
+                repair_start_date: d.repairStartDate || '',
+                repair_end_date: d.repairEndDate || '',
+                funding_source: d.fundingSource || '',
+                repair_cost: Number(d.repairCost) || 0,
+                technician: d.technician || '',
+                after_photos: d.afterPhotos || ''
+              })),
+              { onConflict: 'id' }
             );
             if (e2) throw e2;
           }
+          await sbSyncIdentity();
           if (state.documents && state.documents.length) {
             const { error: e3 } = await sbClient.from('sarpras_documents').upsert(
               state.documents.map(doc => ({
@@ -5259,7 +5309,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
               .filter(Boolean);
             if (!matchedRecs.length) {
               areasCount.textContent = '0 area';
-              areasList.innerHTML = '<p class="text-xs text-slate-500 italic py-1">Belum ada area/ruangan yang ditautkan. Tautkan dari menu Ajuan Perbaikan.</p>';
+              areasList.innerHTML = '<p class="text-xs text-slate-500 italic py-1">Belum ada area/ruangan yang ditautkan. Tautkan dari menu Catat Kerusakan.</p>';
             } else {
               const byRoom = new Map();
               matchedRecs.forEach(r => {
@@ -5533,11 +5583,14 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
       });
       try {
-        const savedSb = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
-        const activeUrl = savedSb.url || DEFAULT_SB_URL;
-        const activeKey = savedSb.key || DEFAULT_SB_KEY;
-        if (activeUrl && activeKey) {
-          connectSupabase(activeUrl, activeKey, true);
+        const sbDisabled = localStorage.getItem('sarpras_sb_disabled') === '1';
+        if (!sbDisabled) {
+          const savedSb = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || '{}');
+          const activeUrl = savedSb.url || DEFAULT_SB_URL;
+          const activeKey = savedSb.key || DEFAULT_SB_KEY;
+          if (activeUrl && activeKey) {
+            connectSupabase(activeUrl, activeKey, true);
+          }
         }
       } catch (e) {
         if (DEFAULT_SB_URL && DEFAULT_SB_KEY) {
