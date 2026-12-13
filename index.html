@@ -221,7 +221,7 @@
           </button>
           <button type="button" data-tab="kerusakan" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
-            <span>Data Kerusakan</span>
+            <span>Data Pemeliharaan</span>
           </button>
           <button type="button" data-tab="catat" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
@@ -353,7 +353,7 @@
         </button>
         <button id="btn-hero-kerusakan" type="button" class="bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 shadow-sm flex items-center gap-2.5 transition">
           <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-          <span>Data Kerusakan</span>
+          <span>Data Pemeliharaan</span>
         </button>
         <button id="btn-hero-ruangan" type="button" class="bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 shadow-sm flex items-center gap-2.5 transition">
           <i data-lucide="building-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
@@ -489,7 +489,7 @@
             <div class="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Mode tampilan data kerusakan">
               <button id="btn-kerusakan-view-rab" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-emerald-700 shadow-sm transition">
                 <i data-lucide="folder-tree" class="w-3.5 h-3.5"></i>
-                <span>Per Judul RAB</span>
+                <span>Per Pemeliharaan</span>
               </button>
               <button id="btn-kerusakan-view-list" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
                 <i data-lucide="list" class="w-3.5 h-3.5"></i>
@@ -2441,7 +2441,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
 
       const PAGE_TITLES = {
         ringkasan: ['Beranda', 'Ringkasan kondisi sarana dan pemeliharaan sekolah', 'home'],
-        kerusakan: ['Data Kerusakan', 'Daftar lengkap temuan kerusakan dan status perbaikan', 'clipboard-list'],
+        kerusakan: ['Data Pemeliharaan', 'Daftar pemeliharaan bangunan, ruangan, dan status perbaikan', 'clipboard-list'],
         catat: ['Catat Kerusakan', 'Input temuan kerusakan sarana dan prasarana baru', 'plus-circle'],
         ruangan: ['Lokasi & Sarana', 'Master ruangan, bangunan, dan fasilitas sanitasi', 'building-2'],
         denah: ['Denah Sekolah', 'Peta lokasi Kampus A & Kampus B dengan pin kondisi ruangan', 'map'],
@@ -2534,9 +2534,17 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       }
 
       let kerusakanViewMode = 'rab';
-      const expandedRabGroupIds = new Set();
+      let selectedMaintenanceGroupId = null;
+
+      function formatMaintenanceTitle(title) {
+        const raw = String(title || '').trim();
+        if (!raw) return 'Pemeliharaan Tanpa Judul';
+        const cleaned = raw.replace(/^rab\s*[:\-–—]?\s+/i, '').trim();
+        return cleaned || raw;
+      }
 
       function setKerusakanViewMode(mode) {
+        if (mode === 'rab') selectedMaintenanceGroupId = null;
         kerusakanViewMode = mode === 'list' ? 'list' : 'rab';
         const btnRab = document.getElementById('btn-kerusakan-view-rab');
         const btnList = document.getElementById('btn-kerusakan-view-list');
@@ -2771,7 +2779,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             const ya = String(a.fiscalYear || '');
             const yb = String(b.fiscalYear || '');
             if (yb !== ya) return yb.localeCompare(ya);
-            return (a.title || '').localeCompare(b.title || '', 'id', { sensitivity: 'base' });
+            return formatMaintenanceTitle(a.title).localeCompare(formatMaintenanceTitle(b.title), 'id', { sensitivity: 'base' });
           });
 
         const assignedIds = new Set();
@@ -2785,7 +2793,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           groupRecs.forEach(r => assignedIds.add(r.id));
           groups.push({
             id: doc.id,
-            title: doc.title || 'RAB Tanpa Judul',
+            title: formatMaintenanceTitle(doc.title),
             doc: doc,
             isUnlinked: false,
             records: groupRecs
@@ -2796,120 +2804,133 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         if (unlinkedRecs.length) {
           groups.push({
             id: '__unlinked__',
-            title: 'Belum Masuk RAB',
+            title: 'Belum Masuk Daftar Pemeliharaan',
             doc: null,
             isUnlinked: true,
             records: unlinkedRecs
           });
         }
 
-        const autoExpand = searchQuery.length > 0;
-        container.innerHTML = groups.map(grp => {
-          const isExpanded = autoExpand || expandedRabGroupIds.has(grp.id);
-          const roomMap = new Map();
-          grp.records.forEach(rec => {
-            const rid = rec.roomId || '__unknown__';
-            if (!roomMap.has(rid)) roomMap.set(rid, []);
-            roomMap.get(rid).push(rec);
-          });
-          const roomEntries = Array.from(roomMap.entries()).sort((a, b) => {
-            const ra = getRoomById(a[0]);
-            const rb = getRoomById(b[0]);
-            return (ra.name || '').localeCompare(rb.name || '', 'id', { sensitivity: 'base' });
-          });
+        if (selectedMaintenanceGroupId) {
+          const activeGrp = groups.find(g => g.id === selectedMaintenanceGroupId);
+          if (!activeGrp) {
+            selectedMaintenanceGroupId = null;
+          } else {
+            const roomMap = new Map();
+            activeGrp.records.forEach(rec => {
+              const rid = rec.roomId || '__unknown__';
+              if (!roomMap.has(rid)) roomMap.set(rid, []);
+              roomMap.get(rid).push(rec);
+            });
+            const roomEntries = Array.from(roomMap.entries()).sort((a, b) => {
+              const ra = getRoomById(a[0]);
+              const rb = getRoomById(b[0]);
+              return (ra.name || '').localeCompare(rb.name || '', 'id', { sensitivity: 'base' });
+            });
 
-          const roomCount = roomEntries.length;
-          const recCount = grp.records.length;
-          const headerBg = grp.isUnlinked ? 'bg-amber-50/70 hover:bg-amber-50' : 'bg-white hover:bg-slate-50/80';
-          const iconWrapCls = grp.isUnlinked ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700';
-          const iconName = grp.isUnlinked ? 'inbox' : 'folder-kanban';
-
-          return `
-            <div class="bg-white rounded-2xl border ${grp.isUnlinked ? 'border-amber-200' : 'border-slate-200'} shadow-sm overflow-hidden">
-              <div role="button" tabindex="0" data-toggle-rab-group="${escapeHtml(grp.id)}" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none transition ${headerBg}">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                  <div class="w-9 h-9 rounded-xl ${iconWrapCls} flex items-center justify-center shrink-0">
-                    <i data-lucide="${iconName}" class="w-4 h-4"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(grp.title)}</h3>
-                      ${grp.doc && grp.doc.fiscalYear ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">TA ${escapeHtml(grp.doc.fiscalYear)}</span>` : ''}
-                      ${grp.doc && grp.doc.reviewBudget ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">${escapeHtml(grp.doc.reviewBudget)}</span>` : ''}
+            container.innerHTML = `
+              <div class="space-y-4">
+                <div class="bg-white rounded-2xl border ${activeGrp.isUnlinked ? 'border-amber-200' : 'border-slate-200'} p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <button type="button" id="btn-maint-back" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0">
+                      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                      <span>Kembali</span>
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(activeGrp.title)}</h3>
+                        ${activeGrp.doc && activeGrp.doc.fiscalYear ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">TA ${escapeHtml(activeGrp.doc.fiscalYear)}</span>` : ''}
+                        ${activeGrp.doc && activeGrp.doc.reviewBudget ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">${escapeHtml(activeGrp.doc.reviewBudget)}</span>` : ''}
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">${roomEntries.length} bangunan/ruang • ${activeGrp.records.length} catatan kerusakan</p>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                      <span class="font-semibold text-slate-700">${roomCount} bangunan/ruang</span>
-                      <span class="mx-1">•</span>
-                      <span>${recCount} catatan kerusakan</span>
-                      ${grp.isUnlinked ? '<span class="ml-1.5 text-amber-700 font-medium">(belum ditautkan ke RAB)</span>' : ''}
-                    </p>
                   </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  ${grp.doc ? `
-                    <button type="button" data-open-rab-doc="${escapeHtml(grp.doc.id)}" class="no-print hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition" title="Buka berkas RAB">
+                  ${activeGrp.doc ? `
+                    <button type="button" data-open-rab-doc="${escapeHtml(activeGrp.doc.id)}" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition shrink-0">
                       <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                      <span>Lihat RAB</span>
+                      <span>Lihat Berkas RAB</span>
                     </button>
                   ` : ''}
-                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" data-rab-chevron>
-                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                  </span>
+                </div>
+
+                <div class="space-y-4">
+                  ${roomEntries.map(([rid, roomRecs]) => {
+                    const rm = getRoomById(rid);
+                    return `
+                      <div class="bg-white/70 rounded-2xl border border-slate-200 p-3 sm:p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="building-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                            <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(rm.name)}</span>
+                            <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(rm.type || '-')}</span>
+                          </div>
+                          <span class="text-xs font-semibold text-slate-500">${roomRecs.length} kerusakan</span>
+                        </div>
+                        <div class="space-y-2.5">
+                          ${roomRecs.map(buildRecordCardHtml).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
               </div>
-              <div data-rab-group-body="${escapeHtml(grp.id)}" class="${isExpanded ? '' : 'hidden'} border-t border-slate-100 bg-slate-50/70 p-3 sm:p-4 space-y-3">
-                ${roomEntries.map(([rid, roomRecs]) => {
-                  const rm = getRoomById(rid);
-                  return `
-                    <div class="space-y-2">
-                      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <i data-lucide="building-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                          <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(rm.name)}</span>
-                          <span class="text-[11px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">${escapeHtml(rm.type || '-')}</span>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-500">${roomRecs.length} kerusakan</span>
-                      </div>
-                      <div class="space-y-2.5">
-                        ${roomRecs.map(buildRecordCardHtml).join('')}
+            `;
+
+            document.getElementById('btn-maint-back')?.addEventListener('click', () => {
+              selectedMaintenanceGroupId = null;
+              renderSummary();
+            });
+            container.querySelectorAll('[data-open-rab-doc]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const docId = btn.getAttribute('data-open-rab-doc');
+                if (docId) openDocReviewModal(docId);
+              });
+            });
+            lucide.createIcons();
+            return;
+          }
+        }
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            ${groups.map(grp => {
+              const uniqueRoomCount = new Set(grp.records.map(r => r.roomId || '__unknown__')).size;
+              const recCount = grp.records.length;
+              const cardBorder = grp.isUnlinked ? 'border-amber-200 hover:border-amber-400 bg-amber-50/40' : 'border-slate-200 hover:border-emerald-400 bg-white';
+              const iconWrapCls = grp.isUnlinked ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700';
+              const iconName = grp.isUnlinked ? 'inbox' : 'folder-kanban';
+
+              return `
+                <button type="button" data-select-maint-group="${escapeHtml(grp.id)}" class="group text-left rounded-2xl border ${cardBorder} p-4 shadow-sm hover:shadow transition flex flex-col justify-between gap-3 cursor-pointer">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl ${iconWrapCls} flex items-center justify-center shrink-0">
+                      <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <h3 class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 leading-snug line-clamp-2">${escapeHtml(grp.title)}</h3>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        ${grp.doc && grp.doc.fiscalYear ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">TA ${escapeHtml(grp.doc.fiscalYear)}</span>` : ''}
+                        ${grp.doc && grp.doc.reviewBudget ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">${escapeHtml(grp.doc.reviewBudget)}</span>` : ''}
                       </div>
                     </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
+                    <span><strong class="text-slate-700">${uniqueRoomCount}</strong> bangunan/ruang • <strong class="text-slate-700">${recCount}</strong> catatan</span>
+                    <span class="inline-flex items-center gap-1 font-bold text-emerald-700 shrink-0">
+                      <span>Buka</span>
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
 
-        container.querySelectorAll('[data-toggle-rab-group]').forEach(hdr => {
-          const toggleFn = () => {
-            const gid = hdr.getAttribute('data-toggle-rab-group');
-            const body = container.querySelector(`[data-rab-group-body="${CSS.escape(gid)}"]`);
-            const chev = hdr.querySelector('[data-rab-chevron]');
-            if (!body) return;
-            const willOpen = body.classList.contains('hidden');
-            body.classList.toggle('hidden', !willOpen);
-            if (chev) chev.classList.toggle('rotate-180', willOpen);
-            if (willOpen) expandedRabGroupIds.add(gid);
-            else expandedRabGroupIds.delete(gid);
-          };
-          hdr.addEventListener('click', (e) => {
-            if (e.target.closest('[data-open-rab-doc]')) return;
-            toggleFn();
-          });
-          hdr.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleFn();
-            }
-          });
-        });
-
-        container.querySelectorAll('[data-open-rab-doc]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const docId = btn.getAttribute('data-open-rab-doc');
-            if (docId) openDocReviewModal(docId);
+        container.querySelectorAll('[data-select-maint-group]').forEach(card => {
+          card.addEventListener('click', () => {
+            selectedMaintenanceGroupId = card.getAttribute('data-select-maint-group');
+            renderSummary();
           });
         });
 
