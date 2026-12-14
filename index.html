@@ -235,6 +235,10 @@
             <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
             <span>Pengadaan</span>
           </button>
+          <button type="button" data-tab="program" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
+            <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
+            <span>Rencana Program</span>
+          </button>
           <button type="button" data-tab="rab" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
             <span>RAB Pemeliharaan</span>
@@ -903,6 +907,87 @@
       <div id="pgd-legacy-wrap" class="hidden space-y-2.5 pt-2">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Arsip File Pengadaan Sebelumnya</p>
         <div id="pgd-legacy-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB: RENCANA PROGRAM (MATRIKS JADWAL) -->
+    <section id="tab-program" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Program</p>
+          <p id="prg-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Alat Mesin &amp; Elektronik</p>
+          <p id="prg-kpi-alat" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Mebeuler</p>
+          <p id="prg-kpi-mebeuler" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-yellow-300 bg-yellow-50/40 p-3.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-yellow-700">Fisik &amp; Bangunan</p>
+          <p id="prg-kpi-fisik" class="text-2xl font-extrabold text-yellow-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="prg-search" type="text" placeholder="Cari jenis kegiatan, rencana perbaikan, atau status..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="prg-filter-year" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Tahun</option>
+            </select>
+            <select id="prg-filter-category" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">Semua Kategori</option>
+              <option value="alat_mesin">Alat Mesin &amp; Elektronik</option>
+              <option value="mebeuler">Mebeuler</option>
+              <option value="fisik_bangunan">Fisik &amp; Bangunan</option>
+            </select>
+            <button id="btn-prg-template" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition shrink-0">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Format Excel</span>
+            </button>
+            <button id="btn-prg-import" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition shrink-0">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>Impor Excel</span>
+            </button>
+            <input id="prg-import-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button id="btn-prg-export" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition shrink-0">
+              <i data-lucide="sheet" class="w-4 h-4"></i>
+              <span>Ekspor Matriks</span>
+            </button>
+            <button id="btn-prg-add" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Program</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="prg-count-label">Menampilkan 0 program kegiatan</span>
+          <span class="text-emerald-700 font-medium">Tip: Klik langsung kotak minggu (1–4) di tabel untuk menandai atau menghapus jadwal</span>
+        </div>
+      </div>
+
+      <div id="prg-matrix-wrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-4 text-xs">
+        <span class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">Keterangan Warna:</span>
+        <span class="inline-flex items-center gap-2 text-slate-700 font-medium">
+          <span class="w-6 h-3.5 rounded bg-emerald-600 border border-emerald-700 inline-block"></span>
+          <span>Pemeliharaan alat mesin dan elektronik</span>
+        </span>
+        <span class="inline-flex items-center gap-2 text-slate-700 font-medium">
+          <span class="w-6 h-3.5 rounded bg-amber-500 border border-amber-600 inline-block"></span>
+          <span>Pemeliharaan mebeuler</span>
+        </span>
+        <span class="inline-flex items-center gap-2 text-slate-700 font-medium">
+          <span class="w-6 h-3.5 rounded bg-yellow-400 border border-yellow-500 inline-block"></span>
+          <span>Pemeliharaan fisik dan bangunan</span>
+        </span>
       </div>
     </section>
 
@@ -1696,6 +1781,94 @@
     </div>
   </div>
 
+  <!-- Modal Input / Edit Rencana Program -->
+  <div id="prg-item-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="calendar-range" class="w-4 h-4"></i>
+          </div>
+          <h3 id="prg-modal-title" class="text-sm font-bold text-slate-900">Tambah Rencana Program Pemeliharaan</h3>
+        </div>
+        <button id="btn-close-prg-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="prg-item-form" class="p-5 space-y-4 overflow-y-auto">
+        <input id="prg-edit-id" type="hidden" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="prg-year" class="block text-xs font-bold text-slate-700 mb-1">Tahun Anggaran <span class="text-rose-500">*</span></label>
+            <input id="prg-year" type="text" value="2027" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="prg-category" class="block text-xs font-bold text-slate-700 mb-1">Kategori (Warna Matriks) <span class="text-rose-500">*</span></label>
+            <select id="prg-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="alat_mesin">Hijau — Alat Mesin &amp; Elektronik</option>
+              <option value="mebeuler">Oranye — Mebeuler</option>
+              <option value="fisik_bangunan">Kuning — Fisik &amp; Bangunan</option>
+            </select>
+          </div>
+          <div>
+            <label for="prg-status" class="block text-xs font-bold text-slate-700 mb-1">Status / Tingkat</label>
+            <select id="prg-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Ringan">Ringan</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Berat">Berat</option>
+              <option value="Terjadwal">Terjadwal</option>
+              <option value="Proses">Proses</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prg-title" class="block text-xs font-bold text-slate-700 mb-1">Jenis Kegiatan <span class="text-rose-500">*</span></label>
+            <input id="prg-title" type="text" required placeholder="Mis. Pemeliharaan AC Split" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="prg-plan" class="block text-xs font-bold text-slate-700 mb-1">Rencana Perbaikan</label>
+            <input id="prg-plan" type="text" placeholder="Mis. Service AC / Perbaikan kursi rusak" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="block text-xs font-bold text-slate-700">Jadwal Pelaksanaan (Bulan &amp; Minggu 1–4)</label>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span id="prg-week-count-badge" class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">0 minggu dipilih</span>
+              <button id="btn-prg-clear-weeks" type="button" class="text-slate-500 hover:text-rose-600 font-semibold underline">Reset Minggu</button>
+            </div>
+          </div>
+          <div id="prg-week-picker" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+          <p class="text-[11px] text-slate-500 mt-1.5">Klik nama bulan untuk memilih/menghapus seluruh minggu di bulan tersebut, atau tap angka 1–4.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Dokumentasi / DOK (Opsional)</label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 cursor-pointer transition">
+              <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+              <span>Pilih Foto DOK</span>
+              <input id="prg-dok-input" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div id="prg-dok-preview-wrap" class="hidden flex items-center gap-2">
+              <img id="prg-dok-preview" src="" alt="Preview DOK" class="w-12 h-12 rounded-lg object-cover border border-slate-200" />
+              <button id="prg-dok-clear" type="button" class="text-xs font-semibold text-rose-600 hover:underline">Hapus Foto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="btn-cancel-prg-modal" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm">Simpan Program</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Konfirmasi Hapus -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
@@ -2446,6 +2619,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         ruangan: ['Lokasi & Sarana', 'Master ruangan, bangunan, dan fasilitas sanitasi', 'building-2'],
         denah: ['Denah Sekolah', 'Peta lokasi Kampus A & Kampus B dengan pin kondisi ruangan', 'map'],
         pengadaan: ['Pengadaan', 'Template Excel, Impor Excel & Input Manual Barang (RKBMD)', 'shopping-bag'],
+        program: ['Rencana Program', 'Matriks jadwal program pemeliharaan sarana dan prasarana (Jan–Des / Minggu 1–4)', 'calendar-range'],
         rab: ['RAB Pemeliharaan', 'RAB per judul pekerjaan yang mencakup banyak kerusakan ruang', 'file-spreadsheet'],
         laporan: ['Rekap & Grafik', 'Statistik kerusakan berdasarkan komponen dan lokasi', 'bar-chart-3'],
         data: ['Data (Ekspor & Impor)', 'Unduh laporan CSV/JSON dan impor data massal', 'database'],
@@ -2502,6 +2676,9 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         }
         if (tabName === 'pengadaan') {
           renderPengadaan();
+        }
+        if (tabName === 'program') {
+          if (typeof renderProgram === 'function') renderProgram();
         }
         if (tabName === 'rab') {
           renderRab();
@@ -3652,6 +3829,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             renderRooms();
             renderDataTab();
             if (typeof renderPengadaan === 'function') renderPengadaan();
+            if (typeof renderProgram === 'function') renderProgram();
             if (typeof renderRab === 'function') renderRab();
             if (sbClient) {
               for (const rm of state.rooms) await sbSyncRoom(rm);
@@ -5052,6 +5230,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
               state.documents = mergedDocs;
               saveState();
               if (currentTab === 'pengadaan') renderPengadaan();
+              if (currentTab === 'program' && typeof renderProgram === 'function') renderProgram();
               if (currentTab === 'rab') renderRab();
               if (currentTab === 'denah' && typeof renderDenah === 'function') renderDenah();
             }
@@ -7106,6 +7285,633 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           connectSupabase(DEFAULT_SB_URL, DEFAULT_SB_KEY, true);
         }
       }
+
+      // ==========================================
+      // RENCANA PROGRAM (MATRIKS 12 BULAN x 4 MINGGU)
+      // ==========================================
+      const PRG_MONTHS = [
+        { num: '01', short: 'Jan', full: 'JANUARI' },
+        { num: '02', short: 'Feb', full: 'FEBRUARI' },
+        { num: '03', short: 'Mar', full: 'MARET' },
+        { num: '04', short: 'Apr', full: 'APRIL' },
+        { num: '05', short: 'Mei', full: 'MEI' },
+        { num: '06', short: 'Jun', full: 'JUNI' },
+        { num: '07', short: 'Jul', full: 'JULI' },
+        { num: '08', short: 'Agu', full: 'AGUSTUS' },
+        { num: '09', short: 'Sep', full: 'SEPTEMBER' },
+        { num: '10', short: 'Okt', full: 'OKTOBER' },
+        { num: '11', short: 'Nov', full: 'NOVEMBER' },
+        { num: '12', short: 'Des', full: 'DESEMBER' }
+      ];
+
+      const PRG_CATEGORIES = {
+        alat_mesin: {
+          label: 'Alat Mesin & Elektronik',
+          cellCls: 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700',
+          chipCls: 'bg-emerald-600 text-white border-emerald-600',
+          badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          dotCls: 'bg-emerald-600'
+        },
+        mebeuler: {
+          label: 'Mebeuler',
+          cellCls: 'bg-amber-500 hover:bg-amber-600 border-amber-600',
+          chipCls: 'bg-amber-500 text-white border-amber-500',
+          badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',
+          dotCls: 'bg-amber-500'
+        },
+        fisik_bangunan: {
+          label: 'Fisik & Bangunan',
+          cellCls: 'bg-yellow-400 hover:bg-yellow-500 border-yellow-500',
+          chipCls: 'bg-yellow-400 text-slate-900 border-yellow-500',
+          badgeCls: 'bg-yellow-50 text-yellow-800 border-yellow-300',
+          dotCls: 'bg-yellow-400'
+        }
+      };
+
+      let prgModalWeeks = new Set();
+      let prgModalDokData = '';
+
+      function isProgramDoc(d) {
+        return d && d.category === 'Program Kerja';
+      }
+
+      function parseProgramMeta(doc) {
+        let meta = {};
+        try {
+          if (doc && doc.reviewNotes && doc.reviewNotes.trim().startsWith('{')) {
+            meta = JSON.parse(doc.reviewNotes);
+          }
+        } catch (e) {}
+        const kat = PRG_CATEGORIES[meta.kategori] ? meta.kategori : 'alat_mesin';
+        const weeks = Array.isArray(meta.weeks) ? meta.weeks.filter(w => /^\d{2}-[1-4]$/.test(String(w))) : [];
+        return {
+          rencanaPerbaikan: String(meta.rencanaPerbaikan || ''),
+          kategori: kat,
+          weeks: weeks
+        };
+      }
+
+      function normalizePrgCategory(val) {
+        const s = String(val || '').toLowerCase();
+        if (s.includes('mebeul') || s.includes('oranye') || s.includes('orange') || s.includes('kursi') || s.includes('meja')) return 'mebeuler';
+        if (s.includes('fisik') || s.includes('bangun') || s.includes('kuning') || s.includes('yellow') || s.includes('gedung') || s.includes('taman') || s.includes('gor') || s.includes('sanitasi') || s.includes('gudang')) return 'fisik_bangunan';
+        return 'alat_mesin';
+      }
+
+      function prgStatusBadgeCls(st) {
+        if (st === 'Berat' || st === 'Ditolak') return 'bg-rose-50 text-rose-700 border-rose-200';
+        if (st === 'Sedang' || st === 'Proses') return 'bg-amber-50 text-amber-700 border-amber-200';
+        if (st === 'Selesai') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
+      function renderPrgWeekPicker() {
+        const picker = document.getElementById('prg-week-picker');
+        const badge = document.getElementById('prg-week-count-badge');
+        if (!picker) return;
+        const kat = document.getElementById('prg-category')?.value || 'alat_mesin';
+        const catInfo = PRG_CATEGORIES[kat] || PRG_CATEGORIES.alat_mesin;
+        if (badge) badge.textContent = `${prgModalWeeks.size} minggu dipilih`;
+
+        picker.innerHTML = PRG_MONTHS.map(m => {
+          const allSelected = [1, 2, 3, 4].every(w => prgModalWeeks.has(`${m.num}-${w}`));
+          return `
+            <div class="rounded-xl border ${allSelected ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} p-2 space-y-1.5">
+              <button type="button" data-prg-pick-month="${m.num}" class="w-full text-left text-[11px] font-bold ${allSelected ? 'text-emerald-800' : 'text-slate-700'} hover:text-emerald-700 flex items-center justify-between">
+                <span>${m.short}</span>
+                <span class="text-[10px] font-normal text-slate-400">${allSelected ? 'Penuh' : 'Pilih'}</span>
+              </button>
+              <div class="grid grid-cols-4 gap-1">
+                ${[1, 2, 3, 4].map(w => {
+                  const key = `${m.num}-${w}`;
+                  const active = prgModalWeeks.has(key);
+                  return `<button type="button" data-prg-pick-week="${key}" class="py-1 rounded-md text-[11px] font-bold border transition ${active ? catInfo.chipCls : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${w}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        picker.querySelectorAll('[data-prg-pick-month]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mNum = btn.getAttribute('data-prg-pick-month');
+            const allIn = [1, 2, 3, 4].every(w => prgModalWeeks.has(`${mNum}-${w}`));
+            [1, 2, 3, 4].forEach(w => {
+              const key = `${mNum}-${w}`;
+              if (allIn) prgModalWeeks.delete(key);
+              else prgModalWeeks.add(key);
+            });
+            renderPrgWeekPicker();
+          });
+        });
+
+        picker.querySelectorAll('[data-prg-pick-week]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-prg-pick-week');
+            if (prgModalWeeks.has(key)) prgModalWeeks.delete(key);
+            else prgModalWeeks.add(key);
+            renderPrgWeekPicker();
+          });
+        });
+      }
+
+      function renderProgram() {
+        const docs = (state.documents || []).filter(isProgramDoc);
+        const yearSel = document.getElementById('prg-filter-year');
+        if (yearSel) {
+          const prevY = yearSel.value || 'ALL';
+          const years = Array.from(new Set(['2027', '2026', ...docs.map(d => d.fiscalYear || '2027')])).sort((a, b) => b.localeCompare(a));
+          yearSel.innerHTML = '<option value="ALL">Semua Tahun</option>' + years.map(y => `<option value="${escapeHtml(y)}">TA ${escapeHtml(y)}</option>`).join('');
+          yearSel.value = years.includes(prevY) || prevY === 'ALL' ? prevY : 'ALL';
+        }
+
+        const q = (document.getElementById('prg-search')?.value || '').trim().toLowerCase();
+        const fYear = document.getElementById('prg-filter-year')?.value || 'ALL';
+        const fCat = document.getElementById('prg-filter-category')?.value || 'ALL';
+
+        const yearDocs = docs.filter(d => fYear === 'ALL' || (d.fiscalYear || '2027') === fYear);
+        let cntAlat = 0, cntMeb = 0, cntFisik = 0;
+        yearDocs.forEach(d => {
+          const m = parseProgramMeta(d);
+          if (m.kategori === 'alat_mesin') cntAlat++;
+          else if (m.kategori === 'mebeuler') cntMeb++;
+          else if (m.kategori === 'fisik_bangunan') cntFisik++;
+        });
+        const kpiTot = document.getElementById('prg-kpi-total');
+        const kpiAlat = document.getElementById('prg-kpi-alat');
+        const kpiMeb = document.getElementById('prg-kpi-mebeuler');
+        const kpiFisik = document.getElementById('prg-kpi-fisik');
+        if (kpiTot) kpiTot.textContent = yearDocs.length;
+        if (kpiAlat) kpiAlat.textContent = cntAlat;
+        if (kpiMeb) kpiMeb.textContent = cntMeb;
+        if (kpiFisik) kpiFisik.textContent = cntFisik;
+
+        const filtered = yearDocs.filter(d => {
+          const m = parseProgramMeta(d);
+          if (fCat !== 'ALL' && m.kategori !== fCat) return false;
+          if (q) {
+            const hay = `${d.title || ''} ${m.rencanaPerbaikan} ${d.reviewStatus || ''} ${d.fiscalYear || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const countLabel = document.getElementById('prg-count-label');
+        if (countLabel) countLabel.textContent = `Menampilkan ${filtered.length} dari ${docs.length} program kegiatan`;
+
+        const wrap = document.getElementById('prg-matrix-wrap');
+        if (!wrap) return;
+
+        if (!filtered.length) {
+          wrap.innerHTML = `
+            <div class="p-8 text-center space-y-2.5">
+              <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="calendar-range" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">Belum ada rencana program kegiatan</p>
+              <p class="text-xs text-slate-500">Klik <strong>Tambah Program</strong> untuk input manual atau gunakan <strong>Impor Excel</strong> dari matriks Anda.</p>
+            </div>
+          `;
+          lucide.createIcons({ nodes: [wrap] });
+          return;
+        }
+
+        const monthHeaders = PRG_MONTHS.map(m => `<th colspan="4" class="px-1 py-1.5 text-center text-[10px] font-extrabold text-slate-700 border border-slate-300 bg-slate-100 whitespace-nowrap">${m.full}</th>`).join('');
+        const weekHeaders = PRG_MONTHS.map(() => [1, 2, 3, 4].map(w => `<th class="w-5 min-w-[20px] py-1 text-center text-[10px] font-bold text-slate-600 border border-slate-300 bg-slate-50">${w}</th>`).join('')).join('');
+
+        const bodyRows = filtered.map((d, idx) => {
+          const meta = parseProgramMeta(d);
+          const catInfo = PRG_CATEGORIES[meta.kategori] || PRG_CATEGORIES.alat_mesin;
+          const weekSet = new Set(meta.weeks);
+          const weekCells = PRG_MONTHS.map(m => [1, 2, 3, 4].map(w => {
+            const key = `${m.num}-${w}`;
+            const active = weekSet.has(key);
+            return `
+              <td class="p-0 border border-slate-300 text-center">
+                <button type="button" data-prg-toggle-week="${escapeHtml(d.id)}|${key}" title="${escapeHtml(d.title)} — ${m.full} Minggu ${w}" class="block w-full h-7 transition ${active ? catInfo.cellCls : 'bg-white hover:bg-slate-100'}"></button>
+              </td>
+            `;
+          }).join('')).join('');
+
+          return `
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="px-2.5 py-2 text-xs font-bold text-slate-600 border border-slate-300 text-center bg-white">${idx + 1}</td>
+              <td class="px-3 py-2 text-xs font-bold text-slate-900 border border-slate-300 min-w-[210px] bg-white">
+                <div class="flex items-start gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full ${catInfo.dotCls} mt-1 shrink-0" title="${escapeHtml(catInfo.label)}"></span>
+                  <div class="min-w-0">
+                    <p class="leading-snug">${escapeHtml(d.title || '-')}</p>
+                    <p class="text-[10px] font-semibold text-slate-400 mt-0.5">TA ${escapeHtml(d.fiscalYear || '2027')}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-3 py-2 text-xs text-slate-700 border border-slate-300 min-w-[200px] bg-white">${escapeHtml(meta.rencanaPerbaikan || '-')}</td>
+              ${weekCells}
+              <td class="px-2.5 py-2 text-center border border-slate-300 bg-white">
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${prgStatusBadgeCls(d.reviewStatus || 'Ringan')}">${escapeHtml(d.reviewStatus || 'Ringan')}</span>
+              </td>
+              <td class="px-2 py-1.5 text-center border border-slate-300 bg-white">
+                ${d.fileData ? `<button type="button" data-prg-dok-view="${escapeHtml(d.id)}" class="inline-block rounded-md overflow-hidden border border-slate-200 hover:opacity-85 transition" title="Lihat foto dokumentasi"><img src="${d.fileData}" alt="DOK" class="w-8 h-8 object-cover" /></button>` : '<span class="text-[10px] text-slate-400">-</span>'}
+              </td>
+              <td class="px-2 py-1.5 text-center border border-slate-300 bg-white whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-prg-edit="${escapeHtml(d.id)}" class="p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition" title="Edit program">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-prg-delete="${escapeHtml(d.id)}" class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition" title="Hapus program">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        wrap.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">NO.</th>
+                  <th rowspan="3" class="px-3 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 min-w-[210px]">JENIS KEGIATAN</th>
+                  <th rowspan="3" class="px-3 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 min-w-[200px]">RENCANA PERBAIKAN</th>
+                  <th colspan="48" class="px-2 py-1.5 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-200/80 text-center">PELAKSANAAN / BULAN / MINGGU</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">STATUS</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">DOK</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">AKSI</th>
+                </tr>
+                <tr>${monthHeaders}</tr>
+                <tr>${weekHeaders}</tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>
+        `;
+
+        wrap.querySelectorAll('[data-prg-toggle-week]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const [docId, weekKey] = btn.getAttribute('data-prg-toggle-week').split('|');
+            const doc = (state.documents || []).find(x => x.id === docId);
+            if (!doc) return;
+            const meta = parseProgramMeta(doc);
+            const set = new Set(meta.weeks);
+            if (set.has(weekKey)) set.delete(weekKey);
+            else set.add(weekKey);
+            doc.reviewNotes = JSON.stringify({
+              rencanaPerbaikan: meta.rencanaPerbaikan,
+              kategori: meta.kategori,
+              weeks: Array.from(set).sort()
+            });
+            doc.updatedAt = new Date().toISOString();
+            saveState();
+            renderProgram();
+            await sbSyncDocument(doc);
+          });
+        });
+
+        wrap.querySelectorAll('[data-prg-dok-view]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const doc = (state.documents || []).find(x => x.id === btn.getAttribute('data-prg-dok-view'));
+            if (!doc || !doc.fileData) return;
+            modalPhotos = [doc.fileData];
+            modalPhotoIdx = 0;
+            renderPhotoModal();
+            document.getElementById('photo-modal').classList.remove('hidden');
+          });
+        });
+
+        wrap.querySelectorAll('[data-prg-edit]').forEach(btn => {
+          btn.addEventListener('click', () => openProgramModal(btn.getAttribute('data-prg-edit')));
+        });
+
+        wrap.querySelectorAll('[data-prg-delete]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const docId = btn.getAttribute('data-prg-delete');
+            const doc = (state.documents || []).find(x => x.id === docId);
+            if (!doc) return;
+            openConfirm('Hapus Program?', `Program "${doc.title}" akan dihapus dari matriks.`, async () => {
+              state.documents = state.documents.filter(x => x.id !== docId);
+              saveState();
+              renderProgram();
+              await sbDeleteDocument(docId);
+              showToast('Program dihapus');
+            });
+          });
+        });
+
+        lucide.createIcons({ nodes: [wrap] });
+      }
+
+      function openProgramModal(docId = '') {
+        const doc = docId ? (state.documents || []).find(d => d.id === docId) : null;
+        const meta = doc ? parseProgramMeta(doc) : { rencanaPerbaikan: '', kategori: 'alat_mesin', weeks: [] };
+        document.getElementById('prg-modal-title').textContent = doc ? 'Edit Rencana Program Pemeliharaan' : 'Tambah Rencana Program Pemeliharaan';
+        document.getElementById('prg-edit-id').value = doc ? doc.id : '';
+        document.getElementById('prg-year').value = doc ? (doc.fiscalYear || '2027') : '2027';
+        document.getElementById('prg-category').value = meta.kategori;
+        document.getElementById('prg-status').value = doc ? (doc.reviewStatus || 'Ringan') : 'Ringan';
+        document.getElementById('prg-title').value = doc ? (doc.title || '') : '';
+        document.getElementById('prg-plan').value = meta.rencanaPerbaikan || '';
+        prgModalWeeks = new Set(meta.weeks || []);
+        prgModalDokData = doc ? (doc.fileData || '') : '';
+        const prevWrap = document.getElementById('prg-dok-preview-wrap');
+        const prevImg = document.getElementById('prg-dok-preview');
+        const dokInput = document.getElementById('prg-dok-input');
+        if (dokInput) dokInput.value = '';
+        if (prgModalDokData && prevWrap && prevImg) {
+          prevImg.src = prgModalDokData;
+          prevWrap.classList.remove('hidden');
+        } else if (prevWrap) {
+          prevWrap.classList.add('hidden');
+        }
+        renderPrgWeekPicker();
+        document.getElementById('prg-item-modal').classList.remove('hidden');
+      }
+
+      function closeProgramModal() {
+        document.getElementById('prg-item-modal').classList.add('hidden');
+      }
+
+      document.getElementById('btn-prg-add')?.addEventListener('click', () => openProgramModal(''));
+      document.getElementById('btn-close-prg-modal')?.addEventListener('click', closeProgramModal);
+      document.getElementById('btn-cancel-prg-modal')?.addEventListener('click', closeProgramModal);
+      document.getElementById('prg-item-modal')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'prg-item-modal') closeProgramModal();
+      });
+      document.getElementById('prg-category')?.addEventListener('change', renderPrgWeekPicker);
+      document.getElementById('btn-prg-clear-weeks')?.addEventListener('click', () => {
+        prgModalWeeks.clear();
+        renderPrgWeekPicker();
+      });
+
+      document.getElementById('prg-dok-input')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 800;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            prgModalDokData = canvas.toDataURL('image/jpeg', 0.72);
+            const prevWrap = document.getElementById('prg-dok-preview-wrap');
+            const prevImg = document.getElementById('prg-dok-preview');
+            if (prevImg) prevImg.src = prgModalDokData;
+            if (prevWrap) prevWrap.classList.remove('hidden');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('prg-dok-clear')?.addEventListener('click', () => {
+        prgModalDokData = '';
+        const dokInput = document.getElementById('prg-dok-input');
+        if (dokInput) dokInput.value = '';
+        document.getElementById('prg-dok-preview-wrap')?.classList.add('hidden');
+      });
+
+      document.getElementById('prg-item-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('prg-edit-id').value;
+        const title = document.getElementById('prg-title').value.trim();
+        if (!title) {
+          showToast('Jenis kegiatan wajib diisi', 'warning');
+          return;
+        }
+        const fiscalYear = document.getElementById('prg-year').value.trim() || '2027';
+        const kategori = document.getElementById('prg-category').value || 'alat_mesin';
+        const reviewStatus = document.getElementById('prg-status').value || 'Ringan';
+        const rencanaPerbaikan = document.getElementById('prg-plan').value.trim();
+        const metaJson = JSON.stringify({
+          rencanaPerbaikan,
+          kategori,
+          weeks: Array.from(prgModalWeeks).sort()
+        });
+
+        let targetDoc = editId ? (state.documents || []).find(d => d.id === editId) : null;
+        if (targetDoc) {
+          targetDoc.title = title;
+          targetDoc.fiscalYear = fiscalYear;
+          targetDoc.reviewStatus = reviewStatus;
+          targetDoc.reviewNotes = metaJson;
+          targetDoc.fileData = prgModalDokData || '';
+          targetDoc.updatedAt = new Date().toISOString();
+        } else {
+          targetDoc = {
+            id: uid('prg'),
+            title,
+            category: 'Program Kerja',
+            fiscalYear,
+            fileName: 'Matriks Program',
+            fileType: 'application/json',
+            fileSize: metaJson.length,
+            fileData: prgModalDokData || '',
+            storagePath: '',
+            uploadedBy: state.identity?.picName || '',
+            reviewStatus,
+            reviewNotes: metaJson,
+            reviewBudget: '',
+            reviewedBy: '',
+            linkedRecordIds: [],
+            updatedAt: new Date().toISOString()
+          };
+          state.documents.unshift(targetDoc);
+        }
+
+        saveState();
+        closeProgramModal();
+        renderProgram();
+        await sbSyncDocument(targetDoc);
+        showToast(editId ? 'Program diperbarui' : 'Program ditambahkan');
+      });
+
+      function exportProgramMatrixXlsx(items, fileName) {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel belum siap, coba muat ulang halaman', 'warning');
+          return;
+        }
+        const row1 = ['NO.', 'JENIS KEGIATAN', 'RENCANA PERBAIKAN', 'KATEGORI', 'TAHUN', 'STATUS'];
+        const row2 = ['', '', '', '', '', ''];
+        const merges = [
+          { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+          { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+          { s: { r: 0, c: 2 }, e: { r: 1, c: 2 } },
+          { s: { r: 0, c: 3 }, e: { r: 1, c: 3 } },
+          { s: { r: 0, c: 4 }, e: { r: 1, c: 4 } },
+          { s: { r: 0, c: 5 }, e: { r: 1, c: 5 } }
+        ];
+        PRG_MONTHS.forEach((m, mi) => {
+          const startCol = 6 + mi * 4;
+          row1.push(m.full, '', '', '');
+          row2.push(1, 2, 3, 4);
+          merges.push({ s: { r: 0, c: startCol }, e: { r: 0, c: startCol + 3 } });
+        });
+
+        const dataRows = items.map((d, idx) => {
+          const meta = parseProgramMeta(d);
+          const weekSet = new Set(meta.weeks);
+          const catLabel = (PRG_CATEGORIES[meta.kategori] || PRG_CATEGORIES.alat_mesin).label;
+          const r = [idx + 1, d.title || '', meta.rencanaPerbaikan || '', catLabel, d.fiscalYear || '2027', d.reviewStatus || 'Ringan'];
+          PRG_MONTHS.forEach(m => {
+            [1, 2, 3, 4].forEach(w => {
+              r.push(weekSet.has(`${m.num}-${w}`) ? 'X' : '');
+            });
+          });
+          return r;
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet([row1, row2, ...dataRows]);
+        ws['!merges'] = merges;
+        ws['!cols'] = [{ wch: 5 }, { wch: 32 }, { wch: 30 }, { wch: 24 }, { wch: 8 }, { wch: 11 }, ...Array(48).fill({ wch: 3.5 })];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'MATRIKS PROGRAM');
+        XLSX.writeFile(wb, fileName);
+      }
+
+      document.getElementById('btn-prg-template')?.addEventListener('click', () => {
+        const sampleDoc = {
+          title: 'Pemeliharaan AC Split',
+          fiscalYear: '2027',
+          reviewStatus: 'Ringan',
+          reviewNotes: JSON.stringify({ rencanaPerbaikan: 'Service AC', kategori: 'alat_mesin', weeks: ['06-1', '06-2'] })
+        };
+        exportProgramMatrixXlsx([sampleDoc], 'Format_Matriks_Program_OPTISARPRAS.xlsx');
+        showToast('Format Excel Rencana Program diunduh');
+      });
+
+      document.getElementById('btn-prg-export')?.addEventListener('click', () => {
+        const docs = (state.documents || []).filter(isProgramDoc);
+        if (!docs.length) {
+          showToast('Belum ada data program untuk diekspor', 'warning');
+          return;
+        }
+        exportProgramMatrixXlsx(docs, 'Matriks_Rencana_Program_OPTISARPRAS.xlsx');
+        showToast('Matriks Excel berhasil diekspor');
+      });
+
+      document.getElementById('btn-prg-import')?.addEventListener('click', () => {
+        document.getElementById('prg-import-input')?.click();
+      });
+
+      document.getElementById('prg-import-input')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        e.target.value = '';
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel belum siap', 'warning');
+          return;
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          if (!aoa.length) {
+            showToast('File Excel kosong', 'warning');
+            return;
+          }
+
+          let hdrIdx = aoa.findIndex(r => r.some(c => String(c || '').toLowerCase().includes('jenis kegiatan')));
+          if (hdrIdx < 0) hdrIdx = 0;
+          const hdrRow = aoa[hdrIdx] || [];
+          const subRow = aoa[hdrIdx + 1] || [];
+          const nextRow = aoa[hdrIdx + 2] || [];
+
+          const colTitle = hdrRow.findIndex(c => String(c || '').toLowerCase().includes('jenis kegiatan'));
+          const colPlan = hdrRow.findIndex(c => String(c || '').toLowerCase().includes('rencana'));
+          const colKat = hdrRow.findIndex(c => String(c || '').toLowerCase().includes('kategori'));
+          const colYear = hdrRow.findIndex(c => String(c || '').toLowerCase().includes('tahun'));
+          const colStatus = hdrRow.findIndex(c => String(c || '').toLowerCase().includes('status'));
+
+          const weekCols = [];
+          const searchMonthRows = [hdrRow, subRow];
+          let janCol = -1;
+          for (const mr of searchMonthRows) {
+            const idx = mr.findIndex(c => String(c || '').trim().toUpperCase().startsWith('JAN'));
+            if (idx >= 0) { janCol = idx; break; }
+          }
+          if (janCol >= 0) {
+            for (let mi = 0; mi < 12; mi++) {
+              for (let w = 1; w <= 4; w++) {
+                weekCols.push({ col: janCol + mi * 4 + (w - 1), key: `${PRG_MONTHS[mi].num}-${w}` });
+              }
+            }
+          }
+
+          const hasSubWeekNums = subRow.some(c => String(c || '').trim() === '1') || nextRow.some(c => String(c || '').trim() === '1');
+          const dataStart = hasSubWeekNums ? (nextRow.some(c => String(c || '').trim() === '1') ? hdrIdx + 3 : hdrIdx + 2) : hdrIdx + 1;
+
+          let importedCount = 0;
+          const newDocs = [];
+          for (let r = dataStart; r < aoa.length; r++) {
+            const row = aoa[r] || [];
+            const titleVal = String(colTitle >= 0 ? row[colTitle] : (row[1] || '')).trim();
+            if (!titleVal || titleVal.toLowerCase().startsWith('keterangan warna')) continue;
+            const planVal = String(colPlan >= 0 ? row[colPlan] : (row[2] || '')).trim();
+            const katRaw = colKat >= 0 ? row[colKat] : titleVal;
+            const kategori = normalizePrgCategory(katRaw || titleVal);
+            const fiscalYear = String(colYear >= 0 && row[colYear] ? row[colYear] : '2027').trim();
+            const reviewStatus = String(colStatus >= 0 && row[colStatus] ? row[colStatus] : 'Ringan').trim();
+            const weeks = [];
+            weekCols.forEach(wc => {
+              const cellVal = String(row[wc.col] ?? '').trim();
+              if (cellVal !== '' && cellVal !== '0' && cellVal.toLowerCase() !== 'false') {
+                weeks.push(wc.key);
+              }
+            });
+
+            const metaJson = JSON.stringify({ rencanaPerbaikan: planVal, kategori, weeks });
+            const doc = {
+              id: uid('prg'),
+              title: titleVal,
+              category: 'Program Kerja',
+              fiscalYear,
+              fileName: file.name,
+              fileType: 'application/json',
+              fileSize: metaJson.length,
+              fileData: '',
+              storagePath: '',
+              uploadedBy: state.identity?.picName || '',
+              reviewStatus,
+              reviewNotes: metaJson,
+              reviewBudget: '',
+              reviewedBy: '',
+              linkedRecordIds: [],
+              updatedAt: new Date().toISOString()
+            };
+            newDocs.push(doc);
+            importedCount++;
+          }
+
+          if (!importedCount) {
+            showToast('Tidak ada baris kegiatan yang terbaca dari file Excel', 'warning');
+            return;
+          }
+          state.documents = [...newDocs, ...state.documents];
+          saveState();
+          renderProgram();
+          for (const nd of newDocs) {
+            await sbSyncDocument(nd);
+          }
+          showToast(`${importedCount} program berhasil diimpor`);
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel program', 'error');
+        }
+      });
+
+      document.getElementById('prg-search')?.addEventListener('input', renderProgram);
+      document.getElementById('prg-filter-year')?.addEventListener('change', renderProgram);
+      document.getElementById('prg-filter-category')?.addEventListener('change', renderProgram);
+
     })();
   </script>
 </body>
