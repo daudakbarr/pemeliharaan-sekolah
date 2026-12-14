@@ -219,6 +219,10 @@
             <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
             <span>Denah Sekolah</span>
           </button>
+          <button type="button" data-tab="program" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
+            <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
+            <span>Rencana Program</span>
+          </button>
           <button type="button" data-tab="kerusakan" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
             <span>Data Pemeliharaan</span>
@@ -234,10 +238,6 @@
           <button type="button" data-tab="pengadaan" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
             <span>Pengadaan</span>
-          </button>
-          <button type="button" data-tab="program" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
-            <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
-            <span>Rencana Program</span>
           </button>
           <button type="button" data-tab="rab" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-base font-semibold text-emerald-100 hover:bg-emerald-800/70 hover:text-white transition text-left">
             <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
@@ -7476,8 +7476,8 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           return;
         }
 
-        const monthHeaders = PRG_MONTHS.map(m => `<th colspan="4" class="px-1 py-1.5 text-center text-[10px] font-extrabold text-slate-700 border border-slate-300 bg-slate-100 whitespace-nowrap">${m.full}</th>`).join('');
-        const weekHeaders = PRG_MONTHS.map(() => [1, 2, 3, 4].map(w => `<th class="w-5 min-w-[20px] py-1 text-center text-[10px] font-bold text-slate-600 border border-slate-300 bg-slate-50">${w}</th>`).join('')).join('');
+        const monthHeaders = PRG_MONTHS.map(m => `<th colspan="4" class="px-1 py-1.5 text-center text-[10px] font-extrabold text-slate-700 border-r border-b border-slate-300 bg-slate-100 whitespace-nowrap">${m.full}</th>`).join('');
+        const weekHeaders = PRG_MONTHS.map(() => [1, 2, 3, 4].map(w => `<th class="w-6 min-w-[24px] py-1 text-center text-[10px] font-bold text-slate-600 border-r border-b border-slate-300 bg-slate-50">${w}</th>`).join('')).join('');
 
         const bodyRows = filtered.map((d, idx) => {
           const meta = parseProgramMeta(d);
@@ -7487,33 +7487,33 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             const key = `${m.num}-${w}`;
             const active = weekSet.has(key);
             return `
-              <td class="p-0 border border-slate-300 text-center">
+              <td class="p-0 border-r border-b border-slate-300 text-center">
                 <button type="button" data-prg-toggle-week="${escapeHtml(d.id)}|${key}" title="${escapeHtml(d.title)} — ${m.full} Minggu ${w}" class="block w-full h-7 transition ${active ? catInfo.cellCls : 'bg-white hover:bg-slate-100'}"></button>
               </td>
             `;
           }).join('')).join('');
 
           return `
-            <tr class="hover:bg-slate-50/70 transition">
-              <td class="px-2.5 py-2 text-xs font-bold text-slate-600 border border-slate-300 text-center bg-white">${idx + 1}</td>
-              <td class="px-3 py-2 text-xs font-bold text-slate-900 border border-slate-300 min-w-[210px] bg-white">
-                <div class="flex items-start gap-2">
+            <tr class="group transition">
+              <td class="sticky left-0 z-20 w-[36px] min-w-[36px] max-w-[36px] sm:w-[44px] sm:min-w-[44px] sm:max-w-[44px] px-1.5 sm:px-2.5 py-2 text-xs font-bold text-slate-600 border-r border-b border-slate-300 text-center bg-white group-hover:bg-slate-50">${idx + 1}</td>
+              <td class="sticky left-[36px] sm:left-[44px] z-20 w-[135px] min-w-[135px] max-w-[135px] sm:w-[210px] sm:min-w-[210px] sm:max-w-[210px] px-2 sm:px-3 py-2 text-xs font-bold text-slate-900 border-r border-b border-slate-300 bg-white group-hover:bg-slate-50">
+                <div class="flex items-start gap-1.5 sm:gap-2">
                   <span class="w-2.5 h-2.5 rounded-full ${catInfo.dotCls} mt-1 shrink-0" title="${escapeHtml(catInfo.label)}"></span>
                   <div class="min-w-0">
-                    <p class="leading-snug">${escapeHtml(d.title || '-')}</p>
+                    <p class="leading-snug break-words">${escapeHtml(d.title || '-')}</p>
                     <p class="text-[10px] font-semibold text-slate-400 mt-0.5">TA ${escapeHtml(d.fiscalYear || '2027')}</p>
                   </div>
                 </div>
               </td>
-              <td class="px-3 py-2 text-xs text-slate-700 border border-slate-300 min-w-[200px] bg-white">${escapeHtml(meta.rencanaPerbaikan || '-')}</td>
+              <td class="sticky left-[171px] sm:left-[254px] z-20 w-[135px] min-w-[135px] max-w-[135px] sm:w-[200px] sm:min-w-[200px] sm:max-w-[200px] px-2 sm:px-3 py-2 text-xs text-slate-700 border-r border-b border-slate-300 bg-white group-hover:bg-slate-50 shadow-[3px_0_6px_-2px_rgba(15,23,42,0.12)] break-words">${escapeHtml(meta.rencanaPerbaikan || '-')}</td>
               ${weekCells}
-              <td class="px-2.5 py-2 text-center border border-slate-300 bg-white">
+              <td class="px-2.5 py-2 text-center border-r border-b border-slate-300 bg-white group-hover:bg-slate-50">
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${prgStatusBadgeCls(d.reviewStatus || 'Ringan')}">${escapeHtml(d.reviewStatus || 'Ringan')}</span>
               </td>
-              <td class="px-2 py-1.5 text-center border border-slate-300 bg-white">
+              <td class="px-2 py-1.5 text-center border-r border-b border-slate-300 bg-white group-hover:bg-slate-50">
                 ${d.fileData ? `<button type="button" data-prg-dok-view="${escapeHtml(d.id)}" class="inline-block rounded-md overflow-hidden border border-slate-200 hover:opacity-85 transition" title="Lihat foto dokumentasi"><img src="${d.fileData}" alt="DOK" class="w-8 h-8 object-cover" /></button>` : '<span class="text-[10px] text-slate-400">-</span>'}
               </td>
-              <td class="px-2 py-1.5 text-center border border-slate-300 bg-white whitespace-nowrap">
+              <td class="px-2 py-1.5 text-center border-r border-b border-slate-300 bg-white group-hover:bg-slate-50 whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
                   <button type="button" data-prg-edit="${escapeHtml(d.id)}" class="p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition" title="Edit program">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -7529,16 +7529,16 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
 
         wrap.innerHTML = `
           <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+            <table class="w-full border-separate border-spacing-0 border-t border-l border-slate-300 text-left">
               <thead>
                 <tr>
-                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">NO.</th>
-                  <th rowspan="3" class="px-3 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 min-w-[210px]">JENIS KEGIATAN</th>
-                  <th rowspan="3" class="px-3 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 min-w-[200px]">RENCANA PERBAIKAN</th>
-                  <th colspan="48" class="px-2 py-1.5 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-200/80 text-center">PELAKSANAAN / BULAN / MINGGU</th>
-                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">STATUS</th>
-                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">DOK</th>
-                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border border-slate-300 bg-slate-100 text-center">AKSI</th>
+                  <th rowspan="3" class="sticky left-0 z-30 w-[36px] min-w-[36px] max-w-[36px] sm:w-[44px] sm:min-w-[44px] sm:max-w-[44px] px-1.5 sm:px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">NO.</th>
+                  <th rowspan="3" class="sticky left-[36px] sm:left-[44px] z-30 w-[135px] min-w-[135px] max-w-[135px] sm:w-[210px] sm:min-w-[210px] sm:max-w-[210px] px-2 sm:px-3 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100">JENIS KEGIATAN</th>
+                  <th rowspan="3" class="sticky left-[171px] sm:left-[254px] z-30 w-[135px] min-w-[135px] max-w-[135px] sm:w-[200px] sm:min-w-[200px] sm:max-w-[200px] px-2 sm:px-3 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 shadow-[3px_0_6px_-2px_rgba(15,23,42,0.12)]">RENCANA PERBAIKAN</th>
+                  <th colspan="48" class="px-2 py-1.5 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-200/80 text-center">PELAKSANAAN / BULAN / MINGGU</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">STATUS</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">DOK</th>
+                  <th rowspan="3" class="px-2.5 py-2 text-[11px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">AKSI</th>
                 </tr>
                 <tr>${monthHeaders}</tr>
                 <tr>${weekHeaders}</tr>
