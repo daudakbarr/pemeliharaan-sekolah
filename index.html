@@ -864,7 +864,7 @@
         <p id="pgd-total-budget" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Rp 0</p>
       </div>
 
-      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
         <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -952,6 +952,10 @@
               <span>Impor Excel</span>
             </button>
             <input id="prg-import-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button id="btn-prg-bulk-year" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition shrink-0" title="Samakan tahun seluruh kegiatan yang tampil">
+              <i data-lucide="calendar-check" class="w-4 h-4"></i>
+              <span>Samakan Tahun</span>
+            </button>
             <button id="btn-prg-export" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition shrink-0">
               <i data-lucide="sheet" class="w-4 h-4"></i>
               <span>Ekspor Matriks</span>
@@ -1778,6 +1782,29 @@
   </div>
 
   <!-- Modal Input / Edit Rencana Program -->
+  <!-- MODAL: SAMAKAN TAHUN PROGRAM -->
+  <div id="prg-bulk-year-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-900 text-sm">Samakan Tahun Program</h3>
+        <button id="close-prg-bulk-year" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="prg-bulk-year-form" class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">Ubah tahun anggaran seluruh kegiatan yang sedang tampil (<strong id="prg-bulk-year-count">0</strong> kegiatan) menjadi satu tahun yang sama.</p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Anggaran Target</label>
+          <input id="prg-bulk-year-input" type="text" required value="2027" placeholder="2027" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancel-prg-bulk-year" type="button" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition">Terapkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="prg-item-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
@@ -5866,17 +5893,17 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           `;
         } else {
           listEl.innerHTML = `
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+            <div class="overflow-auto max-h-[72vh]">
+              <table class="w-full text-left text-xs sm:text-sm border-separate border-spacing-0">
+                <thead class="sticky top-0 z-20 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
                   <tr>
-                    <th class="py-3 px-3 font-bold text-center w-10">No</th>
-                    <th class="py-3 px-3 font-bold">Kode &amp; Nama Barang</th>
-                    <th class="py-3 px-3 font-bold">Program / TA</th>
-                    <th class="py-3 px-3 font-bold text-center">Usulan / Maks / Opt / Riil</th>
-                    <th class="py-3 px-3 font-bold text-right">Estimasi Anggaran</th>
-                    <th class="py-3 px-3 font-bold text-center">Status</th>
-                    <th class="py-3 px-3 font-bold text-right">Aksi</th>
+                    <th class="py-3 px-3 font-bold text-center w-10 bg-slate-50 border-b border-slate-200">No</th>
+                    <th class="py-3 px-3 font-bold bg-slate-50 border-b border-slate-200">Kode &amp; Nama Barang</th>
+                    <th class="py-3 px-3 font-bold bg-slate-50 border-b border-slate-200">Program / TA</th>
+                    <th class="py-3 px-3 font-bold text-center bg-slate-50 border-b border-slate-200">Usulan / Maks / Opt / Riil</th>
+                    <th class="py-3 px-3 font-bold text-right bg-slate-50 border-b border-slate-200">Estimasi Anggaran</th>
+                    <th class="py-3 px-3 font-bold text-center bg-slate-50 border-b border-slate-200">Status</th>
+                    <th class="py-3 px-3 font-bold text-right bg-slate-50 border-b border-slate-200">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -7391,12 +7418,19 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         });
       }
 
+      function normalizePrgYear(val) {
+        const s = String(val ?? '').replace(/\.0+$/, '').trim();
+        if (!s) return '2027';
+        const m = s.match(/(20\d{2})/);
+        return m ? m[1] : s;
+      }
+
       function renderProgram() {
         const docs = (state.documents || []).filter(isProgramDoc);
         const yearSel = document.getElementById('prg-filter-year');
         if (yearSel) {
           const prevY = yearSel.value || 'ALL';
-          const years = Array.from(new Set(['2027', '2026', ...docs.map(d => d.fiscalYear || '2027')])).sort((a, b) => b.localeCompare(a));
+          const years = Array.from(new Set(['2027', '2026', ...docs.map(d => normalizePrgYear(d.fiscalYear))])).sort((a, b) => b.localeCompare(a));
           yearSel.innerHTML = '<option value="ALL">Semua Tahun</option>' + years.map(y => `<option value="${escapeHtml(y)}">TA ${escapeHtml(y)}</option>`).join('');
           yearSel.value = years.includes(prevY) || prevY === 'ALL' ? prevY : 'ALL';
         }
@@ -7405,7 +7439,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
         const fYear = document.getElementById('prg-filter-year')?.value || 'ALL';
         const fCat = document.getElementById('prg-filter-category')?.value || 'ALL';
 
-        const yearDocs = docs.filter(d => fYear === 'ALL' || (d.fiscalYear || '2027') === fYear);
+        const yearDocs = docs.filter(d => fYear === 'ALL' || normalizePrgYear(d.fiscalYear) === fYear);
         let cntAlat = 0, cntMeb = 0, cntFisik = 0;
         yearDocs.forEach(d => {
           const m = parseProgramMeta(d);
@@ -7500,14 +7534,23 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           `;
         }).join('');
 
+        const yearTitleLabel = fYear === 'ALL' ? 'SEMUA TAHUN' : `TAHUN ${escapeHtml(fYear)}`;
+        const schoolLabel = state.identity?.schoolName ? ` — ${escapeHtml(state.identity.schoolName.toUpperCase())}` : '';
+
         wrap.innerHTML = `
-          <div class="overflow-x-auto">
+          <div class="px-4 py-2.5 bg-gradient-to-r from-emerald-800 to-teal-700 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold tracking-wide uppercase">MATRIKS PROGRAM PEMELIHARAAN SARANA DAN PRASARANA ${yearTitleLabel}${schoolLabel}</h3>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold">${fYear === 'ALL' ? 'Semua Tahun' : 'TA ' + escapeHtml(fYear)}</span>
+          </div>
+          <div class="overflow-auto max-h-[72vh]">
             <table class="w-full border-separate border-spacing-0 border-t border-l border-slate-300 text-left">
-              <thead>
+              <thead class="sticky top-0 z-30 bg-slate-100 shadow-[0_2px_4px_-1px_rgba(15,23,42,0.08)]">
                 <tr>
-                  <th rowspan="3" class="sticky left-0 z-30 w-[28px] min-w-[28px] max-w-[28px] px-1 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">NO.</th>
-                  <th rowspan="3" class="sticky left-[28px] z-30 w-[120px] min-w-[120px] max-w-[120px] sm:w-[145px] sm:min-w-[145px] sm:max-w-[145px] px-1.5 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100">JENIS KEGIATAN</th>
-                  <th rowspan="3" class="sticky left-[148px] sm:left-[173px] z-30 w-[120px] min-w-[120px] max-w-[120px] sm:w-[150px] sm:min-w-[150px] sm:max-w-[150px] px-1.5 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 shadow-[2px_0_5px_-2px_rgba(15,23,42,0.12)]">RENCANA PERBAIKAN</th>
+                  <th rowspan="3" class="sticky left-0 z-40 w-[28px] min-w-[28px] max-w-[28px] px-1 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">NO.</th>
+                  <th rowspan="3" class="sticky left-[28px] z-40 w-[120px] min-w-[120px] max-w-[120px] sm:w-[145px] sm:min-w-[145px] sm:max-w-[145px] px-1.5 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100">JENIS KEGIATAN</th>
+                  <th rowspan="3" class="sticky left-[148px] sm:left-[173px] z-40 w-[120px] min-w-[120px] max-w-[120px] sm:w-[150px] sm:min-w-[150px] sm:max-w-[150px] px-1.5 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 shadow-[2px_0_5px_-2px_rgba(15,23,42,0.12)]">RENCANA PERBAIKAN</th>
                   <th colspan="48" class="px-1 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-200/80 text-center">PELAKSANAAN / BULAN / MINGGU</th>
                   <th rowspan="3" class="px-1.5 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">STATUS</th>
                   <th rowspan="3" class="px-1 py-1 text-[9px] font-extrabold text-slate-800 border-r border-b border-slate-300 bg-slate-100 text-center">DOK</th>
@@ -7831,7 +7874,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             const planVal = String(colPlan >= 0 ? row[colPlan] : (row[2] || '')).trim();
             const katRaw = colKat >= 0 ? row[colKat] : titleVal;
             const kategori = normalizePrgCategory(katRaw || titleVal);
-            const fiscalYear = String(colYear >= 0 && row[colYear] ? row[colYear] : '2027').trim();
+            const fiscalYear = normalizePrgYear(colYear >= 0 && row[colYear] !== '' ? row[colYear] : '2027');
             const reviewStatus = String(colStatus >= 0 && row[colStatus] ? row[colStatus] : 'Ringan').trim();
             const weeks = [];
             weekCols.forEach(wc => {
@@ -7879,6 +7922,54 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
           console.error(err);
           showToast('Gagal membaca file Excel program', 'error');
         }
+      });
+
+      function openPrgBulkYearModal() {
+        const modal = document.getElementById('prg-bulk-year-modal');
+        if (!modal) return;
+        const docs = (state.documents || []).filter(isProgramDoc);
+        const fYear = document.getElementById('prg-filter-year')?.value || 'ALL';
+        const targetCount = docs.filter(d => fYear === 'ALL' || normalizePrgYear(d.fiscalYear) === fYear).length;
+        const cntEl = document.getElementById('prg-bulk-year-count');
+        if (cntEl) cntEl.textContent = targetCount;
+        const inp = document.getElementById('prg-bulk-year-input');
+        if (inp) inp.value = fYear !== 'ALL' ? fYear : '2027';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        lucide.createIcons({ nodes: [modal] });
+      }
+      function closePrgBulkYearModal() {
+        const modal = document.getElementById('prg-bulk-year-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      document.getElementById('btn-prg-bulk-year')?.addEventListener('click', openPrgBulkYearModal);
+      document.getElementById('close-prg-bulk-year')?.addEventListener('click', closePrgBulkYearModal);
+      document.getElementById('cancel-prg-bulk-year')?.addEventListener('click', closePrgBulkYearModal);
+      document.getElementById('prg-bulk-year-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const targetYear = normalizePrgYear(document.getElementById('prg-bulk-year-input')?.value || '2027');
+        const docs = (state.documents || []).filter(isProgramDoc);
+        const fYear = document.getElementById('prg-filter-year')?.value || 'ALL';
+        const affected = docs.filter(d => fYear === 'ALL' || normalizePrgYear(d.fiscalYear) === fYear);
+        if (!affected.length) {
+          closePrgBulkYearModal();
+          return;
+        }
+        affected.forEach(d => {
+          d.fiscalYear = targetYear;
+          d.updatedAt = new Date().toISOString();
+        });
+        saveState();
+        const yearSel = document.getElementById('prg-filter-year');
+        if (yearSel) yearSel.value = targetYear;
+        closePrgBulkYearModal();
+        renderProgram();
+        for (const d of affected) {
+          await sbSyncDocument(d);
+        }
+        showToast(`${affected.length} program disamakan ke TA ${targetYear}`);
       });
 
       document.getElementById('prg-search')?.addEventListener('input', renderProgram);
