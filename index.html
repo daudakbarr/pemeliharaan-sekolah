@@ -5162,7 +5162,7 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             };
           });
           (state.rooms || []).forEach(lr => {
-            if (lr && lr.id && !remoteRoomIds.has(lr.id)) mergedRooms.push(lr);
+            if (lr && lr.id && lr._pendingSync === true && !remoteRoomIds.has(lr.id)) mergedRooms.push(lr);
           });
           state.rooms = mergedRooms;
 
@@ -5188,13 +5188,14 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             };
           });
           (state.records || []).forEach(lrec => {
-            if (lrec && lrec.id && !remoteRecIds.has(lrec.id)) mergedRecords.push(lrec);
+            if (lrec && lrec.id && lrec._pendingSync === true && !remoteRecIds.has(lrec.id)) mergedRecords.push(lrec);
           });
           state.records = mergedRecords;
           saveState();
           populateRoomDropdown();
           renderSummary();
           if (currentTab === 'ruangan') renderRooms();
+          if (currentTab === 'kerusakan') renderRecords();
           if (currentTab === 'laporan') renderReports();
 
           try {
@@ -5244,9 +5245,9 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
                   createdAt: doc.created_at || new Date().toISOString()
                 };
               });
-              // Preserve local documents not yet present in Supabase so they are never wiped
+              // Preserve only genuinely unsynced offline documents; deleted remote docs stay deleted
               (state.documents || []).forEach(localDoc => {
-                if (localDoc && localDoc.id && !remoteIds.has(localDoc.id)) {
+                if (localDoc && localDoc.id && localDoc._pendingSync === true && !remoteIds.has(localDoc.id)) {
                   mergedDocs.push(localDoc);
                 }
               });
@@ -5264,7 +5265,10 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
       }
 
       async function sbSyncRoom(room) {
-        if (!sbClient) return;
+        if (!sbClient) {
+          if (room) { room._pendingSync = true; saveState(); }
+          return;
+        }
         try {
           const { error } = await sbClient.from('sarpras_rooms').upsert({
             id: room.id,
@@ -5276,7 +5280,9 @@ CREATE POLICY "Public delete sarpras-docs" ON storage.objects FOR DELETE USING (
             notes: room.notes || ''
           });
           if (error) throw error;
+          if (room && room._pendingSync) { delete room._pendingSync; saveState(); }
         } catch (err) {
+          if (room) { room._pendingSync = true; saveState(); }
           showToast('Gagal sinkron lokasi ke Supabase', true);
         }
       }
